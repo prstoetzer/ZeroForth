@@ -1,0 +1,112 @@
+ZEROFORTH HELP
+
+ZeroForth is a Forth-2012 system for the CardputerZero. Type words and numbers at the prompt and press Enter. "ok" means the line ran; "compiled" means you are in the middle of a definition. Esc closes this page, the arrows scroll it.
+
+  2 3 + .              prints 5
+  : SQUARE  DUP * ;    defines a new word
+  7 SQUARE .           prints 49
+  .S                   shows the stack
+  WORDS                lists every word
+  HELP DUP             explains one word
+  APROPOS CIRCLE       finds words by topic
+  SEE SQUARE           shows a definition
+  10 0 DO I . LOOP     loops work at the prompt too
+
+Numbers: 255 is decimal, $FF hex, %1010 binary, #99 decimal in any BASE, 'A' a character, 1.5 or 1e3 floating point, 10. a double number. HEX and DECIMAL change BASE.
+
+KEYBOARD
+Symbols are on the sym layer: tap sym, then the key (tap sym twice to lock it, once more to unlock).
+
+  sym+1 !  sym+2 @  sym+3 #  sym+4 $  sym+5 %
+  sym+6 ^  sym+7 &  sym+8 *  sym+9 (  sym+0 )
+  sym+Q ~  sym+W `  sym+E _  sym+R -  sym+T +
+  sym+Y =  sym+U [  sym+I ]  sym+O {  sym+P }
+  sym+A ;  sym+S :  sym+D '  sym+G "  sym+H <
+  sym+J >  sym+K \  sym+L |  sym+V ,  sym+B .
+  sym+N /  sym+M ?
+
+The fn layer has the movement and function keys:
+
+  fn+F fn+X fn+Z fn+C   Up Down Left Right
+  fn+K fn+N             Home End
+  fn+L fn+M             PgUp PgDn
+  fn+B  fn+Backspace    Insert  Delete
+  fn+1 .. fn+0          F1 .. F10
+  fn+O fn+P             F11 F12
+  fn+H                  this help
+  fn+J                  screenshot
+  fn+A fn+S fn+D        mute, volume down, up
+  fn+U fn+I             brightness down, up
+
+At the prompt:
+
+  Up Down        earlier lines (history)
+  Tab            complete a word; Tab again for the next
+  Ctrl+A Ctrl+E  start, end of the line
+  Ctrl+K         cut to the end of the line
+  Ctrl+U Ctrl+W  cut to the start, cut a word
+  Ctrl+Y         paste what was cut
+  Esc            clear the line
+  PgUp PgDn      scroll back (Shift: a screen at a time)
+  Ctrl+C         stop a running program
+  F2             text size (small, normal, large)
+  F3             text, split or graphics view
+  F4             status bar on or off
+  Hold Esc       leave ZeroForth (or type BYE)
+
+Screenshots go to ~/forth/screenshots.
+
+THE SCREEN
+The screen is 320x170 pixels. TEXT shows only text, GRAPHICS only the drawing canvas, and n SPLIT the canvas with n lines of text at the bottom. Drawing switches from TEXT to 4 SPLIT by itself, and a program that ends in GRAPHICS returns to 4 SPLIT at the prompt so you can keep typing.
+
+  CLS  RED COLOR  160 85 40 FILL-CIRCLE
+  WHITE COLOR  S" Hello" 130 80 DRAW-TEXT
+  0 0 319 169 LINE   10 10 100 50 RECT
+  CLS 100 FD 90 RT 100 FD    turtle graphics
+  255 128 0 RGB COLOR        any colour
+  GRAPHICS  SHOW  KEY DROP   full screen
+
+SHOW draws everything at once (no flicker); 1 FONT changes the text size; RGB, HSV and the colour names (RED, SKY, GOLD...) make colours. 2 TEXT-SCALE makes canvas text bigger.
+
+FILES AND EDITING
+Your files live in ~/forth. EDIT opens the full-screen editor; ".fs" is added to new names. Ctrl+S saves, Ctrl+R saves and runs the file, Esc leaves. An error while running brings you back to the line. F1 in the editor lists its keys.
+
+  EDIT game            edit game.fs
+  INCLUDE game.fs      load a file
+  EDIT                 back to the last error
+  LOCATE SQUARE        open the source of a word
+  LS  CD dir  PWD  CAT file  MKDIR dir
+  SH ls -l             run a shell command
+  1 BEDIT              edit block 1 of blocks.fb
+  1 LOAD  1 LIST       load or list a block
+
+~/forth/startup.fs runs every time ZeroForth starts. The examples are in ~/forth/examples (INCLUDE examples/snake.fs).
+
+SOUND
+  440 500 TONE        440 Hz for half a second
+  S" T140 O4 L8 CDEFGAB>C" PLAY
+  S" CQ CQ DE N0CALL" MORSE   20 WPM
+  S" song.wav" PLAY-FILE      wav, mp3, flac
+  50 VOLUME   SILENCE   BEEP
+
+HARDWARE
+  BATTERY .  CHARGING? .  CPU-TEMP .  50 BACKLIGHT
+  ACCEL F. F. F.      accelerometer, m/s2
+  I2C-SCAN  $68 I2C-PROBE .  $75 $68 I2C-REG@ .
+  5 OUTPUT  5 HIGH  5 LOW  6 INPUT-PULLUP  6 PIN@ .
+  S" /dev/ttyUSB0" 9600 SERIAL-OPEN THROW
+  $04 $08 IR-NEC THROW     NEC infrared code
+  S" example.com" 80 TCP-CONNECT THROW
+
+TASKS
+  TASK blinker
+  : blink  blinker ACTIVATE  BEGIN 5 TOGGLE 500 MS AGAIN ;
+  blink   .TASKS   blinker SLEEP   blinker WAKE
+
+Tasks take turns: KEY, MS and PAUSE let the others run, and they keep running while you type at the prompt.
+
+ERRORS
+A mistake shows the message and a caret under the word. Ctrl+C stops a runaway loop. Bad memory accesses are caught (Invalid memory address) and you return to the prompt with your definitions intact.
+
+MORE
+HELP word explains a word, APROPOS text searches the glossary, WORDS-LIKE text lists matching names and SEE word shows how a word is made. The manual is in /usr/share/doc/zeroforth.

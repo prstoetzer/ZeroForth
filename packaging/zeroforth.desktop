@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ZeroForth
+Comment=Forth-2012 programming environment with editor, graphics, sound and hardware access
+Exec=/usr/bin/zeroforth --lcd
+Icon=share/images/zeroforth.png
+Terminal=false
+Categories=Development;Education;
+StartupNotify=false

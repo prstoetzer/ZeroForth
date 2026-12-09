@@ -1,0 +1,2691 @@
+%% ZeroForth glossary.
+%% Format: an entry starts at column 0 with "NAME ( stack effect ) word-set".
+%% Indented lines describe it; lines indented four or more spaces are
+%% examples. Lines starting with %% are comments. HELP name shows an entry
+%% and APROPOS text searches them all.
+%%
+%% Stack notation: n signed number, u unsigned, x any cell, flag true (-1)
+%% or false (0), c-addr u a string, a-addr an aligned address, d and ud
+%% double numbers, xt an execution token, nt a name token, wid a word list,
+%% ior an I/O result (0 = success), r a float on the float stack (F:),
+%% R: the return stack, "name" a word parsed from the input.
+%% Cells are 64 bits.
+
+%% ---------------------------------------------------------------- stack
+DUP ( x -- x x ) core
+  Duplicate the top of the stack.
+
+DROP ( x -- ) core
+  Discard the top of the stack.
+
+SWAP ( x1 x2 -- x2 x1 ) core
+  Exchange the top two items.
+
+OVER ( x1 x2 -- x1 x2 x1 ) core
+  Copy the second item to the top.
+
+ROT ( x1 x2 x3 -- x2 x3 x1 ) core
+  Rotate the third item to the top.
+
+-ROT ( x1 x2 x3 -- x3 x1 x2 ) zeroforth
+  Rotate the top item down to third place; the opposite of ROT.
+
+NIP ( x1 x2 -- x2 ) core-ext
+  Discard the second item.
+
+TUCK ( x1 x2 -- x2 x1 x2 ) core-ext
+  Copy the top item below the second.
+
+PICK ( xu ... x0 u -- xu ... x0 xu ) core-ext
+  Copy the u-th item (0 PICK is DUP, 1 PICK is OVER).
+
+ROLL ( xu xu-1 ... x0 u -- xu-1 ... x0 xu ) core-ext
+  Move the u-th item to the top (2 ROLL is ROT).
+
+?DUP ( x -- 0 | x x ) core
+  Duplicate x if it is not zero.
+
+2DUP ( x1 x2 -- x1 x2 x1 x2 ) core
+  Duplicate the top pair.
+
+2DROP ( x1 x2 -- ) core
+  Discard the top pair.
+
+2SWAP ( x1 x2 x3 x4 -- x3 x4 x1 x2 ) core
+  Exchange the top two pairs.
+
+2OVER ( x1 x2 x3 x4 -- x1 x2 x3 x4 x1 x2 ) core
+  Copy the second pair to the top.
+
+2ROT ( x1 x2 x3 x4 x5 x6 -- x3 x4 x5 x6 x1 x2 ) double-ext
+  Rotate the third pair to the top.
+
+2NIP ( x1 x2 x3 x4 -- x3 x4 ) zeroforth
+  Discard the second pair.
+
+2TUCK ( x1 x2 x3 x4 -- x3 x4 x1 x2 x3 x4 ) zeroforth
+  Copy the top pair below the second pair.
+
+DEPTH ( -- +n ) core
+  The number of items on the data stack before DEPTH ran.
+
+>R ( x -- ) ( R: -- x ) core
+  Move x to the return stack. Inside a definition, take it back before the
+  definition ends or a loop index is used.
+
+R> ( -- x ) ( R: x -- ) core
+  Move the top of the return stack to the data stack.
+
+R@ ( -- x ) ( R: x -- x ) core
+  Copy the top of the return stack.
+
+RDROP ( -- ) ( R: x -- ) zeroforth
+  Discard the top of the return stack.
+
+2>R ( x1 x2 -- ) ( R: -- x1 x2 ) core-ext
+  Move a pair to the return stack.
+
+2R> ( -- x1 x2 ) ( R: x1 x2 -- ) core-ext
+  Move a pair from the return stack.
+
+2R@ ( -- x1 x2 ) ( R: x1 x2 -- x1 x2 ) core-ext
+  Copy a pair from the return stack.
+
+N>R ( i*x +n -- ) ( R: -- i*x +n ) tools-ext
+  Move n items and the count to the return stack. Compile only.
+
+NR> ( -- i*x +n ) ( R: i*x +n -- ) tools-ext
+  Take back the items moved by N>R. Compile only.
+
+SP@ ( -- a-addr ) zeroforth
+  The address of the top of the data stack.
+
+SP! ( a-addr -- ) zeroforth
+  Set the data stack pointer. Used by CATCH and THROW.
+
+RP@ ( -- a-addr ) zeroforth
+  The return stack pointer.
+
+RP! ( a-addr -- ) zeroforth
+  Set the return stack pointer.
+
+FP@ ( -- a-addr ) zeroforth
+  The float stack pointer.
+
+FP! ( a-addr -- ) zeroforth
+  Set the float stack pointer.
+
+LP@ ( -- a-addr ) zeroforth
+  The local-variable frame pointer.
+
+LP! ( a-addr -- ) zeroforth
+  Set the local-variable frame pointer.
+
+%% ---------------------------------------------------------------- arithmetic
++ ( n1 n2 -- n3 ) core
+  Add.
+
+- ( n1 n2 -- n3 ) core
+  Subtract n2 from n1.
+
+* ( n1 n2 -- n3 ) core
+  Multiply.
+
+/ ( n1 n2 -- n3 ) core
+  Divide n1 by n2, rounding towards zero. Division by zero throws -10.
+
+MOD ( n1 n2 -- n3 ) core
+  The remainder of n1 / n2; it has the sign of n1.
+
+/MOD ( n1 n2 -- rem quot ) core
+  Divide, giving remainder and quotient.
+
+*/ ( n1 n2 n3 -- n4 ) core
+  n1 * n2 / n3 with a double-cell intermediate, so nothing overflows.
+    355 113 */      \ multiply by 3.14159...
+
+*/MOD ( n1 n2 n3 -- rem quot ) core
+  n1 * n2 / n3 with a double intermediate, giving remainder and quotient.
+
+M* ( n1 n2 -- d ) core
+  Signed multiply giving a double-cell product.
+
+UM* ( u1 u2 -- ud ) core
+  Unsigned multiply giving a double-cell product.
+
+UM/MOD ( ud u1 -- urem uquot ) core
+  Divide an unsigned double by u1.
+
+SM/REM ( d n1 -- rem quot ) core
+  Symmetric division of a double: the quotient rounds towards zero.
+
+FM/MOD ( d n1 -- rem quot ) core
+  Floored division of a double: the quotient rounds towards negative
+  infinity and the remainder has the sign of the divisor.
+
+UD/MOD ( ud1 u -- urem ud2 ) zeroforth
+  Divide an unsigned double by u, giving a double quotient. Used by #.
+
+1+ ( n1 -- n2 ) core
+  Add one.
+
+1- ( n1 -- n2 ) core
+  Subtract one.
+
+2* ( x1 -- x2 ) core
+  Shift left one bit (multiply by two).
+
+2/ ( x1 -- x2 ) core
+  Arithmetic shift right one bit (divide by two, rounding down).
+
+NEGATE ( n1 -- n2 ) core
+  Change the sign.
+
+ABS ( n -- u ) core
+  Absolute value.
+
+MIN ( n1 n2 -- n3 ) core
+  The smaller of two signed numbers.
+
+MAX ( n1 n2 -- n3 ) core
+  The larger of two signed numbers.
+
+UMIN ( u1 u2 -- u3 ) zeroforth
+  The smaller of two unsigned numbers.
+
+UMAX ( u1 u2 -- u3 ) zeroforth
+  The larger of two unsigned numbers.
+
+UNDER+ ( n1 n2 n3 -- n1+n3 n2 ) zeroforth
+  Add n3 to the second item.
+
+CELL ( -- n ) zeroforth
+  The size of a cell in bytes (8).
+
+CELLS ( n1 -- n2 ) core
+  Convert a number of cells to bytes.
+
+CELL+ ( a-addr1 -- a-addr2 ) core
+  Add the size of a cell.
+
+CELL- ( a-addr1 -- a-addr2 ) zeroforth
+  Subtract the size of a cell.
+
+CHARS ( n1 -- n2 ) core
+  Convert a number of characters to bytes (no change: characters are bytes).
+
+CHAR+ ( c-addr1 -- c-addr2 ) core
+  Add the size of a character (one).
+
+CHAR- ( c-addr1 -- c-addr2 ) zeroforth
+  Subtract the size of a character (one).
+
+%% ---------------------------------------------------------------- logic and comparison
+AND ( x1 x2 -- x3 ) core
+  Bitwise and.
+
+OR ( x1 x2 -- x3 ) core
+  Bitwise or.
+
+XOR ( x1 x2 -- x3 ) core
+  Bitwise exclusive or.
+
+INVERT ( x1 -- x2 ) core
+  Invert every bit.
+
+LSHIFT ( x1 u -- x2 ) core
+  Shift left u bits.
+
+RSHIFT ( x1 u -- x2 ) core
+  Logical shift right u bits; zeros come in from the left.
+
+ARSHIFT ( x1 u -- x2 ) zeroforth
+  Arithmetic shift right u bits; the sign bit is copied.
+
+= ( x1 x2 -- flag ) core
+  True if equal.
+
+<> ( x1 x2 -- flag ) core-ext
+  True if not equal.
+
+< ( n1 n2 -- flag ) core
+  True if n1 is less than n2 (signed).
+
+> ( n1 n2 -- flag ) core
+  True if n1 is greater than n2 (signed).
+
+<= ( n1 n2 -- flag ) zeroforth
+  True if n1 is less than or equal to n2.
+
+>= ( n1 n2 -- flag ) zeroforth
+  True if n1 is greater than or equal to n2.
+
+U< ( u1 u2 -- flag ) core
+  True if u1 is less than u2 (unsigned).
+
+U> ( u1 u2 -- flag ) core-ext
+  True if u1 is greater than u2 (unsigned).
+
+0= ( x -- flag ) core
+  True if x is zero. Also turns a flag into its opposite.
+
+0<> ( x -- flag ) core-ext
+  True if x is not zero.
+
+0< ( n -- flag ) core
+  True if n is negative.
+
+0> ( n -- flag ) core-ext
+  True if n is greater than zero.
+
+WITHIN ( n1 n2 n3 -- flag ) core-ext
+  True if n2 <= n1 < n3 (works for signed or unsigned numbers).
+    5 1 10 WITHIN .      \ -1
+
+TRUE ( -- -1 ) core-ext
+  The true flag: all bits set.
+
+FALSE ( -- 0 ) core-ext
+  The false flag.
+
+%% ---------------------------------------------------------------- double numbers
+S>D ( n -- d ) core
+  Sign-extend a single number to a double.
+
+D>S ( d -- n ) double
+  Convert a double to a single number (the low cell).
+
+D+ ( d1 d2 -- d3 ) double
+  Add doubles.
+
+D- ( d1 d2 -- d3 ) double
+  Subtract doubles.
+
+M+ ( d1 n -- d2 ) double
+  Add a single number to a double.
+
+M*/ ( d1 n1 +n2 -- d2 ) double
+  d1 * n1 / n2 with a triple-cell intermediate.
+
+DNEGATE ( d1 -- d2 ) double
+  Change the sign of a double.
+
+DABS ( d -- ud ) double
+  Absolute value of a double.
+
+D2* ( xd1 -- xd2 ) double
+  Shift a double left one bit.
+
+D2/ ( xd1 -- xd2 ) double
+  Arithmetic shift a double right one bit.
+
+D= ( xd1 xd2 -- flag ) double
+  True if two doubles are equal.
+
+D< ( d1 d2 -- flag ) double
+  True if d1 is less than d2.
+
+DU< ( ud1 ud2 -- flag ) double-ext
+  Unsigned double comparison.
+
+D0= ( xd -- flag ) double
+  True if the double is zero.
+
+D0< ( d -- flag ) double
+  True if the double is negative.
+
+DMAX ( d1 d2 -- d3 ) double
+  The larger double.
+
+DMIN ( d1 d2 -- d3 ) double
+  The smaller double.
+
+%% ---------------------------------------------------------------- memory
+@ ( a-addr -- x ) core
+  Fetch a cell.
+
+! ( x a-addr -- ) core
+  Store a cell.
+    VARIABLE score  10 score !  score @ .
+
++! ( n a-addr -- ) core
+  Add n to the cell at a-addr.
+
+C@ ( c-addr -- char ) core
+  Fetch a byte.
+
+C! ( char c-addr -- ) core
+  Store a byte.
+
+W@ ( addr -- u ) zeroforth
+  Fetch an unsigned 16-bit value.
+
+W! ( x addr -- ) zeroforth
+  Store the low 16 bits of x.
+
+SW@ ( addr -- n ) zeroforth
+  Fetch a signed 16-bit value.
+
+L@ ( addr -- u ) zeroforth
+  Fetch an unsigned 32-bit value.
+
+L! ( x addr -- ) zeroforth
+  Store the low 32 bits of x.
+
+SL@ ( addr -- n ) zeroforth
+  Fetch a signed 32-bit value.
+
+2@ ( a-addr -- x1 x2 ) core
+  Fetch a pair: x2 from a-addr, x1 from the next cell.
+
+2! ( x1 x2 a-addr -- ) core
+  Store a pair: x2 at a-addr, x1 in the next cell.
+
+ON ( a-addr -- ) zeroforth
+  Store true (-1) at a-addr.
+
+OFF ( a-addr -- ) zeroforth
+  Store false (0) at a-addr.
+
+? ( a-addr -- ) tools
+  Print the cell at a-addr.
+
+COUNT ( c-addr1 -- c-addr2 u ) core
+  Turn a counted string (length byte first) into an address and length.
+
+MOVE ( addr1 addr2 u -- ) core
+  Copy u bytes from addr1 to addr2; overlapping areas are handled.
+
+CMOVE ( c-addr1 c-addr2 u -- ) string
+  Copy u bytes, lowest address first.
+
+CMOVE> ( c-addr1 c-addr2 u -- ) string
+  Copy u bytes, highest address first.
+
+FILL ( c-addr u char -- ) core
+  Store char in u bytes.
+
+ERASE ( addr u -- ) core-ext
+  Store zero in u bytes.
+
+BLANK ( c-addr u -- ) string
+  Store spaces in u bytes.
+
+ALIGNED ( addr -- a-addr ) core
+  Round up to the next cell boundary.
+
+ALLOCATE ( u -- a-addr ior ) memory
+  Get u bytes of heap memory.
+    100 ALLOCATE THROW  CONSTANT buf
+
+FREE ( a-addr -- ior ) memory
+  Give back memory from ALLOCATE.
+
+RESIZE ( a-addr1 u -- a-addr2 ior ) memory
+  Change the size of an ALLOCATEd area, keeping its contents.
+
+UNUSED ( -- u ) core-ext
+  The number of bytes left in the dictionary (32 MB to start with; the
+  --dict option sets the size).
+%% ---------------------------------------------------------------- defining words
+: ( "name" -- colon-sys ) core
+  Start a new definition called name. Words up to ; are compiled into it.
+    : SQUARE ( n -- n*n )  DUP * ;
+
+; ( colon-sys -- ) core
+  End a definition and make it findable.
+
+:NONAME ( -- xt colon-sys ) core-ext
+  Start a definition without a name; ; leaves its xt.
+    :NONAME ." hi" ; CONSTANT greeter   greeter EXECUTE
+
+RECURSE ( -- ) core
+  Call the definition being compiled.
+    : FACT ( n -- n! ) DUP 2 < IF DROP 1 EXIT THEN DUP 1- RECURSE * ;
+
+RECURSIVE ( -- ) zeroforth
+  Make the current definition visible to itself, so it can call itself by
+  name. Use it straight after the name.
+
+EXIT ( -- ) core
+  Leave the current definition. Inside DO ... LOOP use UNLOOP first.
+
+?EXIT ( flag -- ) zeroforth
+  Leave the current definition if flag is true. Compile only.
+
+CREATE ( "name" -- ) core
+  Make a word that pushes the address of the data space that follows it.
+    CREATE table 1 , 2 , 3 ,   table 2 CELLS + @ .
+
+DOES> ( -- ) core
+  Give the latest CREATEd word run-time behaviour: the code after DOES>
+  runs with the word's data address on the stack.
+    : COUNTER CREATE 0 , DOES> 1 OVER +! @ ;
+
+VARIABLE ( "name" -- ) core
+  Make a variable; name pushes its address.
+
+2VARIABLE ( "name" -- ) double
+  Make a two-cell variable.
+
+CONSTANT ( x "name" -- ) core
+  Make a word that pushes x.
+
+2CONSTANT ( x1 x2 "name" -- ) double
+  Make a word that pushes a pair.
+
+VALUE ( x "name" -- ) core-ext
+  Make a word that pushes x; TO name changes it.
+    10 VALUE lives   3 TO lives   lives .
+
+2VALUE ( x1 x2 "name" -- ) double-ext
+  A two-cell VALUE.
+
+TO ( x "name" -- ) core-ext
+  Change a VALUE, FVALUE, 2VALUE or local.
+
++TO ( n "name" -- ) zeroforth
+  Add n to a VALUE or local.
+
+DEFER ( "name" -- ) core-ext
+  Make a word whose action is set later with IS.
+    DEFER greet  :NONAME ." hello" ; IS greet
+
+IS ( xt "name" -- ) core-ext
+  Set the action of a deferred word.
+
+ACTION-OF ( "name" -- xt ) core-ext
+  The current action of a deferred word.
+
+DEFER@ ( xt1 -- xt2 ) core-ext
+  The action of the deferred word xt1.
+
+DEFER! ( xt2 xt1 -- ) core-ext
+  Set the action of the deferred word xt1 to xt2.
+
+BUFFER: ( u "name" -- ) core-ext
+  Reserve u bytes in the dictionary; name pushes their address.
+
+USER ( "name" -- ) zeroforth
+  Make a per-task variable: each task has its own copy.
+
++FIELD ( n1 n2 "name" -- n3 ) facility-ext
+  Define a structure field of n2 bytes at offset n1; name adds n1 to an
+  address. Leaves the next offset.
+
+BEGIN-STRUCTURE ( "name" -- struct-sys 0 ) facility-ext
+  Start a structure definition; name pushes the size when it is finished.
+    BEGIN-STRUCTURE point  FIELD: p.x  FIELD: p.y  END-STRUCTURE
+    CREATE origin point ALLOT   3 origin p.y !
+
+END-STRUCTURE ( struct-sys +n -- ) facility-ext
+  Finish a structure definition.
+
+FIELD: ( n1 "name" -- n2 ) facility-ext
+  A cell-sized, cell-aligned field.
+
+CFIELD: ( n1 "name" -- n2 ) facility-ext
+  A one-byte field.
+
+SYNONYM ( "newname" "oldname" -- ) tools-ext
+  Make newname behave exactly like oldname.
+
+ALIAS ( xt "name" -- ) zeroforth
+  Make a word called name that executes xt.
+
+MARKER ( "name" -- ) core-ext
+  Make a word that, when run, forgets itself and everything defined after
+  it, including tasks.
+    MARKER --game--   INCLUDE game.fs   --game--
+
+FORGET ( "name" -- ) tools-ext
+  Forget name and everything defined after it. MARKER is safer.
+
+WARNINGS ( -- a-addr ) zeroforth
+  A variable, true at the start. While it is true, a new word that hides a
+  built-in word, or a word from another file, gets a "redefined" notice.
+  Loading the same file again does not.
+    WARNINGS OFF   : LINE ( -- ) CR ;   WARNINGS ON
+
+IMMEDIATE ( -- ) core
+  Make the latest definition run even while compiling.
+
+COMPILE-ONLY ( -- ) zeroforth
+  Make the latest definition refuse to run outside a definition.
+
+%% ---------------------------------------------------------------- the compiler
+[ ( -- ) core
+  Stop compiling; interpret the rest of the line.
+
+] ( -- ) core
+  Go back to compiling.
+
+STATE ( -- a-addr ) core
+  True while compiling.
+
+HERE ( -- addr ) core
+  The next free address in the dictionary.
+
+ALLOT ( n -- ) core
+  Reserve n bytes of dictionary space (negative n gives space back).
+
+, ( x -- ) core
+  Reserve a cell and store x in it.
+
+C, ( char -- ) core
+  Reserve a byte and store char in it.
+
+ALIGN ( -- ) core
+  Align HERE to a cell boundary.
+
+LITERAL ( x -- ) core
+  Compile x as a literal. Immediate.
+    : SECONDS-PER-DAY [ 60 60 * 24 * ] LITERAL ;
+
+2LITERAL ( x1 x2 -- ) double
+  Compile a pair as a literal.
+
+SLITERAL ( c-addr u -- ) string
+  Compile a string; at run time it pushes c-addr u.
+
+POSTPONE ( "name" -- ) core
+  Compile the compilation behaviour of name, so an immediate word can
+  compile other words.
+
+[COMPILE] ( "name" -- ) core-ext
+  Compile name even if it is immediate. Prefer POSTPONE.
+
+COMPILE, ( xt -- ) core-ext
+  Compile a call to xt.
+
+' ( "name" -- xt ) core
+  The execution token of name.
+
+['] ( "name" -- xt ) core
+  Compile the execution token of name as a literal.
+
+EXECUTE ( i*x xt -- j*x ) core
+  Run the word whose execution token is xt.
+
+PERFORM ( a-addr -- ) zeroforth
+  Execute the xt stored at a-addr.
+
+NOOP ( -- ) zeroforth
+  Do nothing.
+
+>BODY ( xt -- a-addr ) core
+  The data address of a CREATEd word.
+
+LATEST ( -- nt ) zeroforth
+  The name token of the latest definition.
+
+LATESTXT ( -- xt ) zeroforth
+  The execution token of the latest definition.
+
+CHAR ( "c" -- char ) core
+  The first character of the next word.
+
+[CHAR] ( "c" -- ) core
+  Compile the first character of the next word as a literal.
+
+%% ---------------------------------------------------------------- control structures
+IF ( flag -- ) core
+  Run the code up to ELSE or THEN only if flag is true. At the prompt, or
+  anywhere outside a definition, IF, DO, ?DO, BEGIN and CASE compile the
+  whole structure and run it as soon as it is complete.
+    : SIGN? ( n -- ) DUP 0< IF ." negative" ELSE ." positive" THEN DROP ;
+
+ELSE ( -- ) core
+  Start the code that runs when IF's flag was false.
+
+THEN ( -- ) core
+  End an IF.
+
+AHEAD ( -- ) tools-ext
+  Jump forward to the matching THEN unconditionally.
+
+BEGIN ( -- ) core
+  Start a loop: BEGIN ... UNTIL, BEGIN ... AGAIN or
+  BEGIN ... WHILE ... REPEAT. Also works outside a definition.
+
+UNTIL ( flag -- ) core
+  Go back to BEGIN until flag is true.
+    : COUNTDOWN ( n -- ) BEGIN DUP . 1- DUP 0= UNTIL DROP ;
+
+AGAIN ( -- ) core-ext
+  Go back to BEGIN for ever (leave with EXIT, THROW or Ctrl+C).
+
+WHILE ( flag -- ) core
+  Leave a BEGIN loop after REPEAT if flag is false.
+
+REPEAT ( -- ) core
+  Go back to BEGIN.
+
+DO ( n1 n2 -- ) core
+  Start a counted loop from n2 up to n1-1. I is the index. It works at the
+  prompt too: the loop runs when LOOP is reached.
+    : STARS ( n -- ) 0 DO [CHAR] * EMIT LOOP ;
+    10 0 DO I . LOOP
+
+?DO ( n1 n2 -- ) core-ext
+  Like DO, but skip the loop entirely when n1 = n2.
+
+LOOP ( -- ) core
+  Add one to the index and go back to DO until it reaches the limit.
+
++LOOP ( n -- ) core
+  Add n to the index; stop when it crosses the boundary between limit-1
+  and limit. Counts down with negative n.
+
+I ( -- n ) core
+  The index of the innermost DO loop.
+
+J ( -- n ) core
+  The index of the next outer DO loop.
+
+K ( -- n ) zeroforth
+  The index of the third DO loop out.
+
+LEAVE ( -- ) core
+  Leave the innermost DO loop at once.
+
+UNLOOP ( -- ) core
+  Drop the loop parameters, before EXIT inside a DO loop.
+
+CASE ( x -- x ) core-ext
+  Start a CASE ... OF ... ENDOF ... ENDCASE choice. Also works outside a
+  definition.
+    : DAY ( n -- ) CASE 0 OF ." Sun" ENDOF 6 OF ." Sat" ENDOF ." weekday" ENDCASE ;
+
+OF ( x1 x2 -- | x1 ) core-ext
+  If x1 = x2, drop both and run up to ENDOF; otherwise keep x1.
+
+ENDOF ( -- ) core-ext
+  End an OF clause.
+
+ENDCASE ( x -- ) core-ext
+  End a CASE, dropping the selector.
+
+CS-PICK ( u -- ) tools-ext
+  Copy a control-flow item (for building new control structures).
+
+CS-ROLL ( u -- ) tools-ext
+  Move a control-flow item (for building new control structures).
+
+[: ( -- ) zeroforth
+  Start a quotation: a nameless definition inside another. ;] ends it and
+  compiles its xt as a literal.
+    : TWICE ( xt -- ) DUP EXECUTE EXECUTE ;
+    : HI2 [: ." hi " ;] TWICE ;
+
+;] ( -- xt ) zeroforth
+  End a quotation.
+
+%% ---------------------------------------------------------------- locals
+{: ( "args | locals -- outputs :}" -- ) locals
+  Declare local variables. Names before | take their values from the
+  stack (the rightmost from the top); names after | start at zero;
+  everything after -- is a comment. A local pushes its value; TO and +TO
+  change it.
+    : HYP {: a b -- c :} a a * b b * + ;
+    : SUM3 {: x y z | t -- n :} x y + TO t  t z + ;
+
+LOCALS| ( "name ... |" -- ) locals
+  The older form of locals: the names take values from the stack, the
+  first name from the top.
+    : DIFF LOCALS| b a | a b - ;
+
+(LOCAL) ( c-addr u -- ) locals
+  Declare one local at compile time; 0 0 (LOCAL) ends the list. Used to
+  build other locals syntaxes.
+
+%% ---------------------------------------------------------------- exceptions
+CATCH ( i*x xt -- j*x 0 | i*x n ) exception
+  Run xt. If it throws n, the stacks are put back as they were and n is
+  returned; otherwise 0.
+    ['] risky CATCH ?DUP IF ." failed: " . THEN
+
+THROW ( k*x n -- k*x | i*x n ) exception
+  If n is not zero, return to the most recent CATCH with n. Uncaught at the
+  prompt, the error is shown and the stacks are cleared.
+
+ABORT ( i*x -- ) ( R: j*x -- ) core
+  Throw -1: clear the stacks and go back to the prompt quietly.
+
+ABORT" ( i*x x "text<quote>" -- ) core
+  If x is not zero, show text and abort (throw -2).
+    : CHECK ( n -- n ) DUP 0< ABORT" negative!" ;
+
+ERROR>TEXT ( n -- c-addr u ) zeroforth
+  The message for THROW code n.
+    -10 ERROR>TEXT TYPE
+
+?STACK ( -- ) zeroforth
+  Throw -4 if the data stack has underflowed.
+
+%% ---------------------------------------------------------------- the interpreter
+INTERPRET ( i*x -- j*x ) zeroforth
+  Interpret the current input source to its end.
+
+EVALUATE ( i*x c-addr u -- j*x ) core
+  Interpret a string.
+    S" 2 3 + ." EVALUATE
+
+QUIT ( -- ) ( R: i*x -- ) core
+  Empty the return stack and go back to the prompt's read-interpret loop.
+
+COLD ( -- ) zeroforth
+  Show the banner, load the start-up file and the command line, then start
+  the prompt. Run once at start-up.
+
+REFILL ( -- flag ) core-ext
+  Read the next line of the current input source; false at the end.
+
+SOURCE ( -- c-addr u ) core
+  The current input line.
+
+SOURCE-ID ( -- 0 | -1 | fileid ) core-ext
+  0 for the keyboard, -1 for EVALUATE, otherwise the file being read.
+
+>IN ( -- a-addr ) core
+  The offset of the next character to parse in SOURCE.
+
+BLK ( -- a-addr ) block
+  The block being interpreted, or 0.
+
+SAVE-INPUT ( -- xn ... x1 n ) core-ext
+  Remember the position in the input source.
+
+RESTORE-INPUT ( xn ... x1 n -- flag ) core-ext
+  Go back to a position remembered by SAVE-INPUT; false if it worked.
+
+PARSE ( char "ccc<char>" -- c-addr u ) core-ext
+  Take text from the input up to char.
+
+PARSE-NAME ( "name" -- c-addr u ) core-ext
+  Skip spaces and take the next word from the input.
+
+WORD ( char "ccc<char>" -- c-addr ) core
+  Skip char, take text up to the next char and return it as a counted
+  string. PARSE-NAME is easier to use.
+
+TIB ( -- c-addr ) core-ext
+  The terminal input buffer.
+
+QUERY ( -- ) core-ext
+  Read a line from the keyboard into the input buffer.
+
+FIND ( c-addr -- c-addr 0 | xt 1 | xt -1 ) core
+  Look up a counted string: 1 for immediate words, -1 for others.
+
+FIND-NAME ( c-addr u -- nt | 0 ) zeroforth
+  Look up a name in the search order.
+
+FIND-NAME-IN ( c-addr u wid -- nt | 0 ) zeroforth
+  Look up a name in one word list.
+
+SEARCH-WORDLIST ( c-addr u wid -- 0 | xt 1 | xt -1 ) search
+  Look up a name in one word list.
+
+NAME>STRING ( nt -- c-addr u ) tools-ext
+  The name of a word.
+
+NAME>INTERPRET ( nt -- xt ) tools-ext
+  The execution token of a word.
+
+NAME>COMPILE ( nt -- x xt ) tools-ext
+  The compilation semantics of a word: execute xt with x to compile it.
+
+>NAME ( xt -- nt | 0 ) zeroforth
+  The name token of xt, or 0 if it has no name.
+
+IMMEDIATE? ( nt -- flag ) zeroforth
+  True if the word is immediate.
+
+ID. ( nt -- ) zeroforth
+  Print the name of a word.
+
+TRAVERSE-WORDLIST ( i*x xt wid -- j*x ) tools-ext
+  Call xt ( nt -- flag ) for each word in wid, newest first, until it
+  returns false.
+
+>NUMBER ( ud1 c-addr1 u1 -- ud2 c-addr2 u2 ) core
+  Convert digits in BASE, stopping at the first character that is not
+  one; u2 is the number of characters left.
+
+S>NUMBER? ( c-addr u -- d flag ) zeroforth
+  Convert a whole string with all the number prefixes (#, $, %, 'c').
+
+ENVIRONMENT? ( c-addr u -- false | i*x true ) core
+  Ask about the system, for example S" MAX-N" ENVIRONMENT?.
+
+\ ( "ccc<eol>" -- ) core-ext
+  A comment to the end of the line.
+
+( ( "ccc<paren>" -- ) core
+  A comment up to ). It may span lines in a file.
+
+.( ( "ccc<paren>" -- ) core-ext
+  Print text up to ) at once, even while compiling.
+
+[IF] ( flag -- ) tools-ext
+  Conditional interpretation: skip to [ELSE] or [THEN] if flag is false.
+    [DEFINED] FLOOR [IF] .( floats ) [THEN]
+
+[ELSE] ( -- ) tools-ext
+  Part of [IF].
+
+[THEN] ( -- ) tools-ext
+  End of [IF].
+
+[DEFINED] ( "name" -- flag ) tools-ext
+  True if name is defined.
+
+[UNDEFINED] ( "name" -- flag ) tools-ext
+  True if name is not defined.
+
+NEEDS ( "name" -- ) zeroforth
+  Same as REQUIRE.
+
+%% ---------------------------------------------------------------- word lists
+FORTH-WORDLIST ( -- wid ) search
+  The word list that holds the standard words.
+
+WORDLIST ( -- wid ) search
+  Make a new, empty word list.
+
+GET-ORDER ( -- widn ... wid1 n ) search
+  The search order, first searched on top.
+
+SET-ORDER ( widn ... wid1 n -- ) search
+  Set the search order; -1 SET-ORDER gives the minimum order.
+
+GET-CURRENT ( -- wid ) search
+  The word list new definitions go into.
+
+SET-CURRENT ( wid -- ) search
+  Choose the word list new definitions go into.
+
+DEFINITIONS ( -- ) search
+  Put new definitions in the first word list of the search order.
+
+ALSO ( -- ) search-ext
+  Duplicate the first word list in the search order.
+
+ONLY ( -- ) search-ext
+  Set the minimum search order.
+
+PREVIOUS ( -- ) search-ext
+  Remove the first word list from the search order.
+
+FORTH ( -- ) search-ext
+  Replace the first word list of the search order with FORTH-WORDLIST.
+
+ORDER ( -- ) search-ext
+  Show the search order and the current word list.
+
+VOCABULARY ( "name" -- ) zeroforth
+  Make a named word list; name replaces the first word list of the search
+  order with it.
+    VOCABULARY GAME  ALSO GAME DEFINITIONS
+%% ---------------------------------------------------------------- numeric output
+. ( n -- ) core
+  Print n in the current BASE, then a space.
+
+U. ( u -- ) core
+  Print an unsigned number.
+
+.R ( n1 n2 -- ) core-ext
+  Print n1 right-aligned in a field n2 characters wide.
+
+U.R ( u n -- ) core-ext
+  Print u right-aligned in a field n characters wide.
+
+D. ( d -- ) double
+  Print a double number.
+
+D.R ( d n -- ) double
+  Print a double right-aligned in a field n characters wide.
+
+UD. ( ud -- ) zeroforth
+  Print an unsigned double number.
+
+H. ( u -- ) zeroforth
+  Print u in hexadecimal with a $ in front, whatever BASE is.
+
+HEX. ( u -- ) zeroforth
+  Same as H.
+
+DEC. ( n -- ) zeroforth
+  Print n in decimal, whatever BASE is.
+
+.BIN ( u -- ) zeroforth
+  Print u in binary.
+
+BASE ( -- a-addr ) core
+  The number base used for input and output (2 to 36).
+
+DECIMAL ( -- ) core
+  Set BASE to 10.
+
+HEX ( -- ) core-ext
+  Set BASE to 16.
+
+BINARY ( -- ) zeroforth
+  Set BASE to 2.
+
+OCTAL ( -- ) zeroforth
+  Set BASE to 8.
+
+<# ( -- ) core
+  Start pictured number output: digits are added right to left.
+    : .TIME2 ( sec -- ) S>D <# # 6 BASE ! # DECIMAL [CHAR] : HOLD #S #> TYPE ;
+
+# ( ud1 -- ud2 ) core
+  Add the next digit of ud1 to the picture.
+
+#S ( ud1 -- ud2 ) core
+  Add all the remaining digits (at least one).
+
+#> ( xd -- c-addr u ) core
+  End the picture and return the string.
+
+HOLD ( char -- ) core
+  Add a character to the picture.
+
+HOLDS ( c-addr u -- ) core
+  Add a string to the picture.
+
+SIGN ( n -- ) core
+  Add a minus sign to the picture if n is negative.
+
+>DIGIT ( u -- char ) zeroforth
+  The digit character for u (0-9, then A-Z).
+
+PAD ( -- c-addr ) core-ext
+  A 1024-byte scratch buffer, separate for each task.
+
+HLD ( -- a-addr ) zeroforth
+  The pictured-output pointer.
+
+%% ---------------------------------------------------------------- text output
+EMIT ( char -- ) core
+  Print one character. Bytes of UTF-8 sequences are combined.
+
+TYPE ( c-addr u -- ) core
+  Print a string.
+
+.STRING ( c-addr u -- ) zeroforth
+  Same as TYPE.
+
+CR ( -- ) core
+  Start a new line.
+
+FRESH-LINE ( -- ) zeroforth
+  Start a new line unless the cursor is already at the left edge.
+
+SPACE ( -- ) core
+  Print a space.
+
+SPACES ( n -- ) core
+  Print n spaces.
+
+BL ( -- 32 ) core
+  The space character.
+
+." ( "text<quote>" -- ) core
+  Print text. In a definition the text is printed when the word runs.
+    : HELLO ." Hello, world!" CR ;
+
+S" ( "text<quote>" -- c-addr u ) core
+  A string. Works both inside and outside definitions.
+
+S\" ( "text<quote>" -- c-addr u ) core-ext
+  A string with escapes: \n new line, \r return, \m CR LF, \t tab,
+  \" or \q quote, \\ backslash, \e escape, \a bell, \b backspace,
+  \z null, \xHH any byte.
+    S\" line one\nline two" TYPE
+
+C" ( "text<quote>" -- c-addr ) core-ext
+  A counted string (length byte first).
+
+PAGE ( -- ) facility
+  Clear the screen and put the cursor top left.
+
+AT-XY ( col row -- ) facility
+  Move the cursor; 0 0 is top left.
+
+AT-XY? ( -- col row ) zeroforth
+  The cursor position.
+
+FORM ( -- rows cols ) zeroforth
+  The size of the text screen.
+
+COLS ( -- n ) zeroforth
+  The width of the text screen in characters (53 with the normal font).
+
+ROWS ( -- n ) zeroforth
+  The height of the text screen in lines.
+
+FG ( rgb -- ) zeroforth
+  Set the text colour, as $RRGGBB or a colour name.
+    RED FG ." Warning!" NORMAL
+
+BG ( rgb -- ) zeroforth
+  Set the text background colour.
+
+NORMAL ( -- ) zeroforth
+  Back to the normal text colours and attributes.
+
+ATTR! ( n -- ) zeroforth
+  Text attributes: add 1 for bold, 2 underline, 4 reverse; 0 for none.
+
+CURSOR! ( flag -- ) zeroforth
+  Show or hide the text cursor while a program runs.
+
+CLEAR-EOL ( -- ) zeroforth
+  Clear from the cursor to the end of the line.
+
+FLUSH-OUTPUT ( -- ) zeroforth
+  Send buffered output to the screen now.
+
+EMIT? ( -- flag ) facility-ext
+  True if EMIT would not wait (always true).
+
+OUTFILE ( -- a-addr ) zeroforth
+  When not zero, a file that TYPE, EMIT and CR write to instead of the
+  screen. Per task.
+
+OUTFILE-EXECUTE ( i*x xt fileid -- j*x ) zeroforth
+  Run xt with its output going to a file.
+    S" words.txt" W/O CREATE-FILE THROW  ['] WORDS OVER OUTFILE-EXECUTE  CLOSE-FILE THROW
+
+%% ---------------------------------------------------------------- keyboard
+KEY ( -- char ) core
+  Wait for a key and return its character. Other tasks keep running.
+
+KEY? ( -- flag ) facility
+  True if a character is waiting.
+
+KEY-WAIT ( -- ) zeroforth
+  Wait for any key.
+
+EKEY ( -- x ) facility-ext
+  Wait for a key event: characters, or the K- codes for arrows and function
+  keys, combined with K-SHIFT-MASK, K-CTRL-MASK and K-ALT-MASK.
+    : ARROWS BEGIN EKEY DUP K-UP = IF ." up " THEN K-ESC = UNTIL ;
+
+EKEY? ( -- flag ) facility-ext
+  True if a key event is waiting.
+
+EKEY>CHAR ( x -- x false | char true ) facility-ext
+  Turn a key event into a character if it is one.
+
+EKEY>FKEY ( x -- x flag ) facility-ext
+  True if the key event is a special key (arrows, function keys).
+
+KEY-DOWN? ( key -- flag ) zeroforth
+  True while a key is held down, for games. key is a letter or digit,
+  BL, K-ENTER, K-ESC, K-BACKSPACE, K-TAB, or an arrow or other K- code.
+  Keys pressed while a program uses KEY-DOWN? are thrown away when the
+  next line is read, so they don't turn up at the prompt.
+    : MOVE? 'a' KEY-DOWN? IF -1 ELSE 'd' KEY-DOWN? IF 1 ELSE 0 THEN THEN ;
+
+ACCEPT ( c-addr +n1 -- +n2 ) core
+  Read a line of up to n1 characters with the line editor.
+    CREATE name 40 ALLOT  name 40 ACCEPT name SWAP TYPE
+
+K-UP ( -- x ) facility-ext
+  The EKEY code of the Up key (fn+F).
+
+K-DOWN ( -- x ) facility-ext
+  The EKEY code of the Down key (fn+X).
+
+K-LEFT ( -- x ) facility-ext
+  The EKEY code of the Left key (fn+Z).
+
+K-RIGHT ( -- x ) facility-ext
+  The EKEY code of the Right key (fn+C).
+
+K-HOME ( -- x ) facility-ext
+  The EKEY code of Home (fn+K).
+
+K-END ( -- x ) facility-ext
+  The EKEY code of End (fn+N).
+
+K-PRIOR ( -- x ) facility-ext
+  The EKEY code of Page Up (fn+L).
+
+K-NEXT ( -- x ) facility-ext
+  The EKEY code of Page Down (fn+M).
+
+K-INSERT ( -- x ) facility-ext
+  The EKEY code of Insert (fn+B).
+
+K-DELETE ( -- x ) facility-ext
+  The EKEY code of Delete (fn+Backspace).
+
+K-F1 ( -- x ) facility-ext
+  The EKEY code of F1 (fn+1). K-F2 to K-F10 are fn+2 to fn+0.
+
+K-F2 ( -- x ) facility-ext
+  The EKEY code of F2 (fn+2). At the prompt F2 changes the text size.
+
+K-F3 ( -- x ) facility-ext
+  The EKEY code of F3 (fn+3). At the prompt F3 changes the view.
+
+K-F4 ( -- x ) facility-ext
+  The EKEY code of F4 (fn+4). At the prompt F4 shows or hides the status bar.
+
+K-F5 ( -- x ) facility-ext
+  The EKEY code of F5 (fn+5).
+
+K-F6 ( -- x ) facility-ext
+  The EKEY code of F6 (fn+6).
+
+K-F7 ( -- x ) facility-ext
+  The EKEY code of F7 (fn+7).
+
+K-F8 ( -- x ) facility-ext
+  The EKEY code of F8 (fn+8).
+
+K-F9 ( -- x ) facility-ext
+  The EKEY code of F9 (fn+9).
+
+K-F10 ( -- x ) facility-ext
+  The EKEY code of F10 (fn+0).
+
+K-F11 ( -- x ) facility-ext
+  The EKEY code of F11 (fn+O).
+
+K-F12 ( -- x ) facility-ext
+  The EKEY code of F12 (fn+P).
+
+K-HELP ( -- x ) zeroforth
+  The EKEY code of the Help key (fn+H). Normally it opens the help.
+
+K-PRINT ( -- x ) zeroforth
+  The EKEY code of the screenshot key (fn+J).
+
+K-MUTE ( -- x ) zeroforth
+  The EKEY code of Mute (fn+A).
+
+K-VOLUME-UP ( -- x ) zeroforth
+  The EKEY code of Volume Up (fn+D).
+
+K-VOLUME-DOWN ( -- x ) zeroforth
+  The EKEY code of Volume Down (fn+S).
+
+K-BRIGHTNESS-UP ( -- x ) zeroforth
+  The EKEY code of Brightness Up (fn+I).
+
+K-BRIGHTNESS-DOWN ( -- x ) zeroforth
+  The EKEY code of Brightness Down (fn+U).
+
+K-PLAY ( -- x ) zeroforth
+  The EKEY code of Play/Pause (fn+Q).
+
+K-PREV ( -- x ) zeroforth
+  The EKEY code of Previous Track (fn+W).
+
+K-NEXT-TRACK ( -- x ) zeroforth
+  The EKEY code of Next Track (fn+E).
+
+K-SHIFT-MASK ( -- u ) facility-ext
+  Set in an EKEY code when Shift was held.
+
+K-CTRL-MASK ( -- u ) facility-ext
+  Set in an EKEY code when Ctrl was held.
+
+K-ALT-MASK ( -- u ) facility-ext
+  Set in an EKEY code when Alt was held.
+
+K-ENTER ( -- 13 ) zeroforth
+  The Enter key.
+
+K-ESC ( -- 27 ) zeroforth
+  The Esc key.
+
+K-BACKSPACE ( -- 8 ) zeroforth
+  The Backspace key.
+
+K-TAB ( -- 9 ) zeroforth
+  The Tab key.
+
+%% ---------------------------------------------------------------- strings
+/STRING ( c-addr1 u1 n -- c-addr2 u2 ) string
+  Remove n characters from the start of a string.
+
+-TRAILING ( c-addr u1 -- c-addr u2 ) string
+  Remove trailing spaces.
+
+COMPARE ( c-addr1 u1 c-addr2 u2 -- n ) string
+  Compare two strings: 0 if equal, -1 if the first sorts first, else 1.
+
+SEARCH ( c-addr1 u1 c-addr2 u2 -- c-addr3 u3 flag ) string
+  Look for string 2 in string 1. If found, c-addr3 u3 is the rest of
+  string 1 from the match.
+    S" hello world" S" wor" SEARCH . TYPE
+
+STR= ( c-addr1 u1 c-addr2 u2 -- flag ) zeroforth
+  True if two strings are the same.
+
+STRING-PREFIX? ( c-addr1 u1 c-addr2 u2 -- flag ) zeroforth
+  True if string 1 starts with string 2.
+
+UPPER ( c-addr u -- ) zeroforth
+  Convert a string to upper case in place.
+
+LOWER ( c-addr u -- ) zeroforth
+  Convert a string to lower case in place.
+
+TOUPPER ( char1 -- char2 ) zeroforth
+  Upper case of a character.
+
+TOLOWER ( char1 -- char2 ) zeroforth
+  Lower case of a character.
+
+REPLACES ( c-addr1 u1 c-addr2 u2 -- ) string-ext
+  Make %name% (string 2 is the name) stand for string 1 in SUBSTITUTE.
+
+SUBSTITUTE ( c-addr1 u1 c-addr2 u2 -- c-addr2 u3 n ) string-ext
+  Copy string 1 into the buffer c-addr2 u2, replacing each %name% set by
+  REPLACES; %% gives %. n is the number of replacements, or negative if
+  the buffer was too small.
+    S" N0CALL" S" call" REPLACES
+    S" de %call% k" PAD 80 SUBSTITUTE DROP TYPE
+
+UNESCAPE ( c-addr1 u1 c-addr2 -- c-addr2 u2 ) string-ext
+  Copy a string, doubling each % so SUBSTITUTE leaves it alone.
+
+BOUNDS ( addr u -- addr+u addr ) zeroforth
+  Turn an address and length into DO loop limits.
+    S" abc" BOUNDS DO I C@ . LOOP
+%% ---------------------------------------------------------------- loading source
+INCLUDE ( i*x "name" -- j*x ) file
+  Load a source file. If name is not found as given, ZeroForth looks next
+  to the file being loaded, in $ZEROFORTH_PATH, ~/forth, ~/forth/lib,
+  ~/forth/examples, and the installed library and examples, trying the
+  endings .fs, .fth, .4th and .f.
+    INCLUDE examples/snake.fs
+
+INCLUDED ( i*x c-addr u -- j*x ) file
+  Load the source file named by a string.
+
+INCLUDE-FILE ( i*x fileid -- j*x ) file
+  Load source from an open file.
+
+REQUIRE ( i*x "name" -- j*x ) file-ext
+  Load a file unless it has been loaded already.
+
+REQUIRED ( i*x c-addr u -- j*x ) file-ext
+  Load the file named by a string unless it has been loaded already.
+
+SOURCEFILENAME ( -- c-addr u ) zeroforth
+  The name of the file being loaded.
+
+SOURCELINE# ( -- u ) zeroforth
+  The line number being interpreted in the current file.
+
+%% ---------------------------------------------------------------- files
+R/O ( -- fam ) file
+  Read-only access, for OPEN-FILE and CREATE-FILE.
+
+W/O ( -- fam ) file
+  Write-only access.
+
+R/W ( -- fam ) file
+  Read-write access.
+
+BIN ( fam1 -- fam2 ) file
+  Binary mode (no difference on Linux).
+
+OPEN-FILE ( c-addr u fam -- fileid ior ) file
+  Open an existing file.
+    S" notes.txt" R/O OPEN-FILE THROW VALUE fid
+
+CREATE-FILE ( c-addr u fam -- fileid ior ) file
+  Create a file, or empty an existing one.
+
+CLOSE-FILE ( fileid -- ior ) file
+  Close a file.
+
+READ-FILE ( c-addr u1 fileid -- u2 ior ) file
+  Read up to u1 bytes; u2 is 0 at the end of the file.
+
+READ-LINE ( c-addr u1 fileid -- u2 flag ior ) file
+  Read a line of up to u1 characters without its line ending; flag is false
+  at the end of the file.
+    : SHOW-FILE ( fid -- ) BEGIN PAD 200 2 PICK READ-LINE THROW WHILE PAD SWAP TYPE CR REPEAT 2DROP ;
+
+WRITE-FILE ( c-addr u fileid -- ior ) file
+  Write a string.
+
+WRITE-LINE ( c-addr u fileid -- ior ) file
+  Write a string and a new line.
+
+EMIT-FILE ( char fileid -- ior ) zeroforth
+  Write one character.
+
+KEY-FILE ( fileid -- char | -1 ) zeroforth
+  Read one character; -1 at the end of the file.
+
+FILE-POSITION ( fileid -- ud ior ) file
+  The current position in a file.
+
+REPOSITION-FILE ( ud fileid -- ior ) file
+  Move to a position in a file.
+
+FILE-SIZE ( fileid -- ud ior ) file
+  The size of a file.
+
+RESIZE-FILE ( ud fileid -- ior ) file
+  Change the size of a file.
+
+DELETE-FILE ( c-addr u -- ior ) file
+  Delete a file.
+
+RENAME-FILE ( c-addr1 u1 c-addr2 u2 -- ior ) file-ext
+  Rename file 1 to name 2.
+
+FILE-STATUS ( c-addr u -- x ior ) file-ext
+  ior is 0 if the file exists; x is its mode bits.
+
+FILE-EXISTS? ( c-addr u -- flag ) zeroforth
+  True if a file or directory exists.
+
+FLUSH-FILE ( fileid -- ior ) file-ext
+  Write buffered data to the file.
+
+SLURP-FILE ( c-addr1 u1 -- c-addr2 u2 ) zeroforth
+  Read a whole file into ALLOCATEd memory (FREE it when done).
+    S" startup.fs" SLURP-FILE TYPE
+
+STDIN ( -- fileid ) zeroforth
+  Standard input.
+
+STDOUT ( -- fileid ) zeroforth
+  Standard output.
+
+STDERR ( -- fileid ) zeroforth
+  Standard error.
+
+FILE-READY? ( fileid -- flag ) zeroforth
+  True if data can be read without waiting (files, pipes, serial ports and
+  network connections).
+
+READ-AVAILABLE ( c-addr u1 fileid -- u2 ior ) zeroforth
+  Read whatever has arrived, up to u1 bytes, without waiting; u2 may be 0.
+
+OPEN-PIPE ( c-addr u fam -- fileid ior ) zeroforth
+  Run a shell command with a pipe to it: R/O reads its output, W/O writes
+  to its input.
+    S" date" R/O OPEN-PIPE THROW  PAD 80 ROT READ-LINE THROW DROP PAD SWAP TYPE
+
+CLOSE-PIPE ( fileid -- n ior ) zeroforth
+  Close a pipe; n is the command's exit status.
+
+OPEN-DIR ( c-addr u -- dirid ior ) zeroforth
+  Open a directory for READ-DIR.
+
+READ-DIR ( c-addr u1 dirid -- u2 flag ior ) zeroforth
+  Read the next name into a buffer; flag is false after the last one.
+
+CLOSE-DIR ( dirid -- ior ) zeroforth
+  Close a directory.
+
+LS ( "dir" -- ) zeroforth
+  List a directory (the current one if no name is given). Directories are
+  shown in blue with a / after them.
+
+DIR ( "dir" -- ) zeroforth
+  Same as LS.
+
+CD ( "dir" -- ) zeroforth
+  Change the current directory; with no name, go to ~/forth.
+
+PWD ( -- ) zeroforth
+  Print the current directory.
+
+MKDIR ( "dir" -- ) zeroforth
+  Make a directory.
+
+CAT ( "file" -- ) zeroforth
+  Print a file.
+
+%% ---------------------------------------------------------------- blocks
+BLOCK ( u -- a-addr ) block
+  The address of a 1024-byte buffer holding block u, read from the block
+  file (~/forth/blocks.fb) if needed. Blocks start at 1.
+
+BUFFER ( u -- a-addr ) block
+  A buffer for block u, without reading it.
+
+UPDATE ( -- ) block
+  Mark the last block used as changed, so it will be written back.
+
+SAVE-BUFFERS ( -- ) block
+  Write all changed blocks.
+
+FLUSH ( -- ) block
+  Write all changed blocks and free the buffers.
+
+EMPTY-BUFFERS ( -- ) block-ext
+  Forget the buffers without writing them.
+
+LOAD ( i*x u -- j*x ) block
+  Interpret block u.
+
+THRU ( i*x u1 u2 -- j*x ) block-ext
+  Load blocks u1 to u2.
+
+--> ( -- ) block-ext
+  Continue loading with the next block.
+
+LIST ( u -- ) block-ext
+  Show block u as 16 numbered lines and make it the current one (SCR).
+
+INDEX ( u1 u2 -- ) zeroforth
+  Show the first line of blocks u1 to u2.
+
+SCR ( -- a-addr ) block-ext
+  The block last listed or edited.
+
+BEDIT ( u -- ) zeroforth
+  Edit block u full screen: 16 lines of 64 characters. Ctrl+S saves,
+  Ctrl+R saves and loads the block, PgUp and PgDn go to the previous and
+  next block, Ctrl+G goes to a block, Esc leaves.
+
+EDIT-BLOCK ( u -- ) zeroforth
+  Same as BEDIT.
+
+USE ( "file" -- ) zeroforth
+  Use another block file. It is created if it does not exist.
+
+OPEN-BLOCKS ( c-addr u -- ) zeroforth
+  Use the block file named by a string.
+
+BLOCK-FILE ( -- c-addr u ) zeroforth
+  The name of the block file in use.
+
+#BLOCKS ( -- u ) zeroforth
+  The number of blocks in the block file.
+
+%% ---------------------------------------------------------------- editing
+EDIT ( "name" -- ) zeroforth
+  Edit a file full screen. ".fs" is added to new names without an ending.
+  With no name, open the file and line of the last error, or the last file
+  edited. Ctrl+S saves, Ctrl+R saves and runs the file (errors bring you
+  back to the line), Esc leaves, F1 lists all the keys.
+    EDIT game
+
+ED ( "name" -- ) zeroforth
+  Same as EDIT.
+
+EDIT-FILE ( c-addr u -- ) zeroforth
+  Edit the file named by a string.
+
+LOCATE ( "name" -- ) zeroforth
+  Open the editor at the definition of a word.
+
+VIEW ( "name" -- ) zeroforth
+  Same as LOCATE.
+
+%% ---------------------------------------------------------------- tools
+.S ( -- ) tools
+  Show the data stack without changing it: the depth in angle brackets,
+  then the items with the top last. F.S shows the float stack.
+
+DUMP ( addr u -- ) tools
+  Show memory in hexadecimal and as characters.
+
+WORDS ( -- ) tools
+  List the words in the first word list of the search order.
+
+WORDS-LIKE ( "text" -- ) zeroforth
+  List the words whose names contain text.
+    WORDS-LIKE CIRCLE
+
+SEE ( "name" -- ) tools
+  Show the definition of a word, rebuilt from its compiled code, and the
+  file and line it came from.
+
+XT-SEE ( xt -- ) zeroforth
+  SEE for an execution token.
+
+HELP ( "name" -- ) zeroforth
+  Explain a word from this glossary. With no name, show the quick help.
+
+APROPOS ( "text" -- ) zeroforth
+  List the glossary entries that mention text.
+    APROPOS file
+
+KEYS ( -- ) zeroforth
+  Show the keyboard help.
+
+%% ---------------------------------------------------------------- system
+BYE ( -- ) tools-ext
+  Leave ZeroForth. Holding Esc does the same.
+
+INTERACTIVE? ( -- flag ) zeroforth
+  True when commands are being typed at a prompt.
+
+LCD? ( -- flag ) zeroforth
+  True when running on the CardputerZero screen rather than a terminal.
+
+SYSTEM ( c-addr u -- ) zeroforth
+  Run a shell command; its output appears on the screen. Ctrl+C stops it.
+    S" uptime" SYSTEM
+
+SH ( "line" -- ) zeroforth
+  Run the rest of the line as a shell command.
+    SH ls -l /home
+
+$? ( -- n ) zeroforth
+  The exit status of the last SYSTEM or SH command.
+
+GETENV ( c-addr1 u1 -- c-addr2 u2 ) zeroforth
+  The value of an environment variable (empty if not set).
+    S" HOME" GETENV TYPE
+
+#ARGS ( -- n ) zeroforth
+  The number of command-line arguments, including the program name.
+
+ARG ( n -- c-addr u ) zeroforth
+  Command-line argument n (0 is the program name).
+
+%% ---------------------------------------------------------------- time
+MS ( u -- ) facility-ext
+  Wait u milliseconds. Other tasks run meanwhile; Ctrl+C interrupts.
+
+TICKS ( -- u ) zeroforth
+  Milliseconds since an arbitrary start, for timing.
+    TICKS  1000000 0 DO LOOP  TICKS SWAP - . ." ms"
+
+UTIME ( -- ud ) zeroforth
+  Microseconds since an arbitrary start, as a double.
+
+NOW ( -- u ) zeroforth
+  Seconds since 1970-01-01 UTC (Unix time).
+
+TIME&DATE ( -- sec min hour day month year ) facility-ext
+  The local date and time.
+
+.TIME ( -- ) zeroforth
+  Print the local time as hh:mm:ss.
+
+.DATE ( -- ) zeroforth
+  Print the local date as yyyy-mm-dd.
+
+%% ---------------------------------------------------------------- random numbers
+RANDOM ( n -- u ) zeroforth
+  A random number from 0 to n-1 (xoshiro256**, seeded from the clock).
+    6 RANDOM 1+ .      \ roll a die
+
+RND ( n -- u ) zeroforth
+  Same as RANDOM.
+
+RANDOM64 ( -- x ) zeroforth
+  64 random bits.
+
+SEED ( x -- ) zeroforth
+  Restart the random numbers from x, to repeat a sequence.
+
+FRANDOM ( F: -- r ) zeroforth
+  A random float from 0 up to (not including) 1.
+%% ---------------------------------------------------------------- floating point
+%% Floats are 64-bit IEEE doubles on a separate float stack. A number with an
+%% exponent (1e3, 2.5E-3) or a decimal point (1.5) is a float when BASE is
+%% decimal; 10. with a trailing point is a double integer.
+
+F@ ( f-addr -- ) ( F: -- r ) float
+  Fetch a float.
+
+F! ( f-addr -- ) ( F: r -- ) float
+  Store a float.
+
+SF@ ( sf-addr -- ) ( F: -- r ) float-ext
+  Fetch a 32-bit single-precision float.
+
+SF! ( sf-addr -- ) ( F: r -- ) float-ext
+  Store r as a 32-bit single-precision float.
+
+DF@ ( df-addr -- ) ( F: -- r ) float-ext
+  Fetch a 64-bit float (same as F@).
+
+DF! ( df-addr -- ) ( F: r -- ) float-ext
+  Store a 64-bit float (same as F!).
+
+F+ ( F: r1 r2 -- r3 ) float
+  Add.
+
+F- ( F: r1 r2 -- r3 ) float
+  Subtract r2 from r1.
+
+F* ( F: r1 r2 -- r3 ) float
+  Multiply.
+
+F/ ( F: r1 r2 -- r3 ) float
+  Divide r1 by r2 (division by zero gives an infinity).
+
+FNEGATE ( F: r1 -- r2 ) float
+  Change the sign.
+
+FABS ( F: r1 -- r2 ) float-ext
+  Absolute value.
+
+FMIN ( F: r1 r2 -- r3 ) float
+  The smaller.
+
+FMAX ( F: r1 r2 -- r3 ) float
+  The larger.
+
+FSQRT ( F: r1 -- r2 ) float-ext
+  Square root.
+
+FSQUARE ( F: r1 -- r2 ) zeroforth
+  r1 * r1.
+
+1/F ( F: r1 -- r2 ) zeroforth
+  1 / r1.
+
+F2* ( F: r1 -- r2 ) zeroforth
+  Multiply by two.
+
+F2/ ( F: r1 -- r2 ) zeroforth
+  Divide by two.
+
+FDUP ( F: r -- r r ) float
+  Duplicate.
+
+FDROP ( F: r -- ) float
+  Discard.
+
+FSWAP ( F: r1 r2 -- r2 r1 ) float
+  Exchange.
+
+FOVER ( F: r1 r2 -- r1 r2 r1 ) float
+  Copy the second float.
+
+FROT ( F: r1 r2 r3 -- r2 r3 r1 ) float
+  Rotate the third float to the top.
+
+FNIP ( F: r1 r2 -- r2 ) zeroforth
+  Discard the second float.
+
+FTUCK ( F: r1 r2 -- r2 r1 r2 ) zeroforth
+  Copy the top float below the second.
+
+FPICK ( u -- ) ( F: ru ... r0 -- ru ... r0 ru ) zeroforth
+  Copy the u-th float.
+
+FDEPTH ( -- +n ) float
+  The number of floats on the float stack.
+
+F.S ( -- ) zeroforth
+  Show the float stack.
+
+S>F ( n -- ) ( F: -- r ) float-ext
+  Convert a single number to a float.
+
+F>S ( -- n ) ( F: r -- ) float-ext
+  Convert a float to a single number, rounding towards zero.
+
+D>F ( d -- ) ( F: -- r ) float
+  Convert a double number to a float.
+
+F>D ( -- d ) ( F: r -- ) float
+  Convert a float to a double number, rounding towards zero.
+
+FLOOR ( F: r1 -- r2 ) float
+  Round towards negative infinity.
+
+FROUND ( F: r1 -- r2 ) float
+  Round to the nearest whole number (halves to even).
+
+FTRUNC ( F: r1 -- r2 ) float-ext
+  Round towards zero.
+
+FMOD ( F: r1 r2 -- r3 ) zeroforth
+  The remainder of r1 / r2, with the sign of r1.
+
+F0= ( -- flag ) ( F: r -- ) float
+  True if r is zero.
+
+F0< ( -- flag ) ( F: r -- ) float
+  True if r is negative.
+
+F0> ( -- flag ) ( F: r -- ) zeroforth
+  True if r is greater than zero.
+
+F0<> ( -- flag ) ( F: r -- ) zeroforth
+  True if r is not zero.
+
+F0<= ( -- flag ) ( F: r -- ) zeroforth
+  True if r is zero or negative.
+
+F0>= ( -- flag ) ( F: r -- ) zeroforth
+  True if r is zero or positive.
+
+F< ( -- flag ) ( F: r1 r2 -- ) float
+  True if r1 is less than r2.
+
+F> ( -- flag ) ( F: r1 r2 -- ) zeroforth
+  True if r1 is greater than r2.
+
+F<= ( -- flag ) ( F: r1 r2 -- ) zeroforth
+  True if r1 is less than or equal to r2.
+
+F>= ( -- flag ) ( F: r1 r2 -- ) zeroforth
+  True if r1 is greater than or equal to r2.
+
+F= ( -- flag ) ( F: r1 r2 -- ) zeroforth
+  True if r1 equals r2. Comparing computed floats for equality is rarely
+  wise: use F~.
+
+F<> ( -- flag ) ( F: r1 r2 -- ) zeroforth
+  True if r1 is not equal to r2.
+
+F~ ( -- flag ) ( F: r1 r2 r3 -- ) float-ext
+  Approximate equality: with r3 > 0, |r1-r2| < r3; with r3 = 0, exactly the
+  same bits; with r3 < 0, |r1-r2| < |r3| * (|r1|+|r2|).
+    2E0 FSQRT FDUP F* 2E0 1E-12 F~ .
+
+FNAN? ( -- flag ) ( F: r -- ) zeroforth
+  True if r is not a number (NaN).
+
+FINF? ( -- flag ) ( F: r -- ) zeroforth
+  True if r is an infinity.
+
+FEXP ( F: r1 -- r2 ) float-ext
+  e to the power r1.
+
+FEXPM1 ( F: r1 -- r2 ) float-ext
+  e to the power r1, minus one (accurate for small r1).
+
+FLN ( F: r1 -- r2 ) float-ext
+  Natural logarithm.
+
+FLNP1 ( F: r1 -- r2 ) float-ext
+  Natural logarithm of r1 + 1 (accurate for small r1).
+
+FLOG ( F: r1 -- r2 ) float-ext
+  Base-10 logarithm.
+
+FALOG ( F: r1 -- r2 ) float-ext
+  10 to the power r1.
+
+F** ( F: r1 r2 -- r3 ) float-ext
+  r1 to the power r2.
+
+FCBRT ( F: r1 -- r2 ) zeroforth
+  Cube root.
+
+FHYPOT ( F: r1 r2 -- r3 ) zeroforth
+  The square root of r1*r1 + r2*r2, without overflow.
+
+FSIN ( F: r1 -- r2 ) float-ext
+  Sine of r1 radians.
+    30E0 DEG>RAD FSIN F.      \ 0.5
+
+FCOS ( F: r1 -- r2 ) float-ext
+  Cosine of r1 radians.
+
+FTAN ( F: r1 -- r2 ) float-ext
+  Tangent of r1 radians.
+
+FSINCOS ( F: r1 -- r2 r3 ) float-ext
+  Sine and cosine of r1 radians.
+
+FASIN ( F: r1 -- r2 ) float-ext
+  Arc sine, in radians.
+
+FACOS ( F: r1 -- r2 ) float-ext
+  Arc cosine, in radians.
+
+FATAN ( F: r1 -- r2 ) float-ext
+  Arc tangent, in radians.
+
+FATAN2 ( F: r1 r2 -- r3 ) float-ext
+  The angle of the point (r2, r1): arc tangent of r1/r2 in the right
+  quadrant.
+
+FSINH ( F: r1 -- r2 ) float-ext
+  Hyperbolic sine.
+
+FCOSH ( F: r1 -- r2 ) float-ext
+  Hyperbolic cosine.
+
+FTANH ( F: r1 -- r2 ) float-ext
+  Hyperbolic tangent.
+
+FASINH ( F: r1 -- r2 ) float-ext
+  Inverse hyperbolic sine.
+
+FACOSH ( F: r1 -- r2 ) float-ext
+  Inverse hyperbolic cosine.
+
+FATANH ( F: r1 -- r2 ) float-ext
+  Inverse hyperbolic tangent.
+
+PI ( F: -- r ) zeroforth
+  3.14159265358979...
+
+DEG>RAD ( F: r1 -- r2 ) zeroforth
+  Convert degrees to radians.
+
+RAD>DEG ( F: r1 -- r2 ) zeroforth
+  Convert radians to degrees.
+
+F. ( F: r -- ) float-ext
+  Print a float in plain notation with PRECISION significant digits.
+
+FS. ( F: r -- ) float-ext
+  Print a float in scientific notation (1.5E3).
+
+FE. ( F: r -- ) float-ext
+  Print a float in engineering notation: the exponent is a multiple of 3.
+
+F.R ( n -- ) ( F: r -- ) zeroforth
+  Print a float with n digits after the decimal point.
+    PI 3 F.R          \ 3.142
+
+F>STR ( -- c-addr u ) ( F: r -- ) zeroforth
+  Format a float like F. into a temporary string.
+
+PRECISION ( -- u ) float-ext
+  The number of significant digits F., FS. and FE. show (default 15).
+
+SET-PRECISION ( u -- ) float-ext
+  Set PRECISION (1 to 17).
+
+REPRESENT ( c-addr u -- n flag1 flag2 ) ( F: r -- ) float
+  Convert r to u digits at c-addr: n is the decimal exponent, flag1 the
+  sign, flag2 true if the result is valid.
+
+>FLOAT ( c-addr u -- true | false ) ( F: -- r | ) float
+  Convert a string to a float. Spaces around it are not allowed; an empty
+  or all-blank string gives 0.
+
+FLITERAL ( F: r -- ) float
+  Compile a float as a literal.
+
+FCONSTANT ( "name" -- ) ( F: r -- ) float
+  Make a float constant.
+    9.80665E0 FCONSTANT g
+
+FVARIABLE ( "name" -- ) float
+  Make a float variable.
+
+FVALUE ( "name" -- ) ( F: r -- ) float-ext
+  Make a float value; TO name changes it.
+
+F, ( F: r -- ) zeroforth
+  Reserve space for a float in the dictionary and store r there.
+
+FLOATS ( n1 -- n2 ) float
+  The size of n1 floats in bytes (8 each).
+
+FLOAT+ ( f-addr1 -- f-addr2 ) float
+  Add the size of a float.
+
+SFLOATS ( n1 -- n2 ) float-ext
+  The size of n1 single floats in bytes (4 each).
+
+SFLOAT+ ( sf-addr1 -- sf-addr2 ) float-ext
+  Add the size of a single float.
+
+DFLOATS ( n1 -- n2 ) float-ext
+  The size of n1 double floats in bytes (8 each).
+
+DFLOAT+ ( df-addr1 -- df-addr2 ) float-ext
+  Add the size of a double float.
+
+FALIGN ( -- ) float
+  Align HERE for a float.
+
+FALIGNED ( addr -- f-addr ) float
+  Round an address up for a float.
+
+SFALIGN ( -- ) float-ext
+  Align HERE for a single float.
+
+SFALIGNED ( addr -- sf-addr ) float-ext
+  Round an address up for a single float.
+
+DFALIGN ( -- ) float-ext
+  Align HERE for a double float.
+
+DFALIGNED ( addr -- df-addr ) float-ext
+  Round an address up for a double float.
+
+FFIELD: ( n1 "name" -- n2 ) float-ext
+  A float field in a structure.
+
+SFFIELD: ( n1 "name" -- n2 ) float-ext
+  A single-float field in a structure.
+
+DFFIELD: ( n1 "name" -- n2 ) float-ext
+  A double-float field in a structure.
+%% ---------------------------------------------------------------- display modes
+%% The canvas is 320x170 pixels, 0 0 at the top left. Colours are $RRGGBB
+%% numbers. Drawing words use the colour set by COLOR and leave the result
+%% on the canvas; the screen shows it straight away unless SHOW is in use.
+
+TEXT ( -- ) display
+  Show only the text console.
+
+GRAPHICS ( -- ) display
+  Show only the canvas. When the program ends and the prompt returns, the
+  view changes to 4 SPLIT so you can see what you type.
+
+SPLIT ( n -- ) display
+  Show the canvas with n lines of text (1 to 12) at the bottom. Drawing
+  while TEXT is showing switches to 4 SPLIT by itself.
+    2 SPLIT
+
+DISPLAY-MODE ( -- n ) display
+  The current view: TEXT-MODE, SPLIT-MODE or GRAPHICS-MODE.
+
+TEXT-MODE ( -- 0 ) display
+  The DISPLAY-MODE value for TEXT.
+
+SPLIT-MODE ( -- 1 ) display
+  The DISPLAY-MODE value for SPLIT.
+
+GRAPHICS-MODE ( -- 2 ) display
+  The DISPLAY-MODE value for GRAPHICS.
+
+SHOW ( -- ) display
+  Copy the canvas to the screen now, and from then on until the prompt
+  returns only when SHOW is used again. Draw a whole frame, then SHOW, for
+  animation without flicker.
+    : FRAME CLS ( draw everything ) SHOW 20 MS ;
+
+AUTO-SHOW ( flag -- ) display
+  True: the screen follows every change (the default). False: only SHOW
+  updates it.
+
+FONT ( n -- ) display
+  Text console font: 0 small (5x8 pixels, 64 columns), 1 normal (6x12,
+  53 columns), 2 large (8x16, 40 columns). F2 at the prompt does the same.
+
+FONT@ ( -- n ) display
+  The console font in use.
+
+STATUS-BAR ( flag -- ) display
+  Show or hide the status bar above the text (F4 at the prompt).
+
+TOAST ( c-addr u -- ) display
+  Show a short message at the bottom of the screen for a moment.
+    S" Saved!" TOAST
+
+GWIDTH ( -- 320 ) graphics
+  The width of the canvas in pixels.
+
+GHEIGHT ( -- 170 ) graphics
+  The height of the canvas in pixels.
+
+%% ---------------------------------------------------------------- colours
+RGB ( r g b -- rgb ) graphics
+  Make a colour from red, green and blue (0 to 255 each).
+    255 128 0 RGB COLOR
+
+RGB> ( rgb -- r g b ) graphics
+  Split a colour into red, green and blue.
+
+HSV ( h s v -- rgb ) graphics
+  Make a colour from hue (0 to 359 degrees), saturation and value (0 to
+  100 each). Good for rainbows.
+    : RAINBOW 320 0 DO I 360 320 */ 100 100 HSV COLOR I 0 I 169 LINE LOOP ;
+
+COLOR ( rgb -- ) graphics
+  Set the drawing colour (the pen).
+
+INK ( rgb -- ) graphics
+  Same as COLOR.
+
+PAPER ( rgb -- ) graphics
+  Set the background colour used by CLS, GSCROLL and TEXT-BACKGROUND.
+
+COLOR@ ( -- rgb ) graphics
+  The drawing colour.
+
+PAPER@ ( -- rgb ) graphics
+  The background colour.
+
+BLACK ( -- rgb ) colour
+  $000000
+
+WHITE ( -- rgb ) colour
+  $FFFFFF
+
+RED ( -- rgb ) colour
+  $FF3B30
+
+GREEN ( -- rgb ) colour
+  $34C759
+
+BLUE ( -- rgb ) colour
+  $2F7BFF
+
+YELLOW ( -- rgb ) colour
+  $FFD60A
+
+CYAN ( -- rgb ) colour
+  $32D7F0
+
+MAGENTA ( -- rgb ) colour
+  $FF2DCC
+
+ORANGE ( -- rgb ) colour
+  $FF9500
+
+PURPLE ( -- rgb ) colour
+  $AF52DE
+
+PINK ( -- rgb ) colour
+  $FF6FA8
+
+BROWN ( -- rgb ) colour
+  $A2845E
+
+GRAY ( -- rgb ) colour
+  $8E8E93
+
+GREY ( -- rgb ) colour
+  $8E8E93
+
+DARK-GRAY ( -- rgb ) colour
+  $3A3A3C
+
+LIGHT-GRAY ( -- rgb ) colour
+  $C7C7CC
+
+NAVY ( -- rgb ) colour
+  $0A2A66
+
+TEAL ( -- rgb ) colour
+  $30B0C7
+
+OLIVE ( -- rgb ) colour
+  $808000
+
+MAROON ( -- rgb ) colour
+  $800000
+
+LIME ( -- rgb ) colour
+  $A4E400
+
+SKY ( -- rgb ) colour
+  $87CEEB
+
+GOLD ( -- rgb ) colour
+  $FFC107
+
+%% ---------------------------------------------------------------- drawing
+CLS ( -- ) graphics
+  Fill the canvas with the PAPER colour and put the turtle home.
+
+PLOT ( x y -- ) graphics
+  Set one pixel in the drawing colour; it also becomes the start for LINETO.
+
+PIXEL! ( rgb x y -- ) graphics
+  Set one pixel to a colour.
+
+PIXEL@ ( x y -- rgb ) graphics
+  The colour of a pixel, or -1 off the canvas.
+
+LINE ( x1 y1 x2 y2 -- ) graphics
+  Draw a line.
+    0 0 319 169 LINE
+
+MOVETO ( x y -- ) graphics
+  Set the start point for LINETO without drawing.
+
+LINETO ( x y -- ) graphics
+  Draw a line from the last point to x y.
+    10 10 MOVETO 100 10 LINETO 55 80 LINETO 10 10 LINETO
+
+HLINE ( x y w -- ) graphics
+  A horizontal line w pixels long.
+
+VLINE ( x y h -- ) graphics
+  A vertical line h pixels long.
+
+RECT ( x y w h -- ) graphics
+  The outline of a rectangle.
+
+FILL-RECT ( x y w h -- ) graphics
+  A filled rectangle.
+
+ROUND-RECT ( x y w h r -- ) graphics
+  A rectangle with corners of radius r.
+
+FILL-ROUND-RECT ( x y w h r -- ) graphics
+  A filled rectangle with rounded corners.
+
+CIRCLE ( x y r -- ) graphics
+  A circle centred on x y.
+
+FILL-CIRCLE ( x y r -- ) graphics
+  A filled circle.
+    CLS YELLOW COLOR 160 85 60 FILL-CIRCLE
+
+ELLIPSE ( x y rx ry -- ) graphics
+  An ellipse with radii rx and ry.
+
+FILL-ELLIPSE ( x y rx ry -- ) graphics
+  A filled ellipse.
+
+TRIANGLE ( x1 y1 x2 y2 x3 y3 -- ) graphics
+  The outline of a triangle.
+
+FILL-TRIANGLE ( x1 y1 x2 y2 x3 y3 -- ) graphics
+  A filled triangle.
+
+POLYGON ( addr n -- ) graphics
+  The outline of a polygon with n corners, stored as x y cell pairs.
+    CREATE star 160 , 20 , 180 , 80 , 240 , 80 , 190 , 115 , 210 , 165 ,
+                160 , 130 , 110 , 165 , 130 , 115 , 80 , 80 , 140 , 80 ,
+    star 10 FILL-POLYGON
+
+FILL-POLYGON ( addr n -- ) graphics
+  A filled polygon (even-odd rule).
+
+FLOOD ( x y -- ) graphics
+  Fill the area of the colour at x y with the drawing colour.
+
+GSCROLL ( dx dy -- ) graphics
+  Move the whole canvas by dx dy pixels, filling the gap with PAPER.
+
+CLIP ( x y w h -- ) graphics
+  Draw only inside a rectangle.
+
+NOCLIP ( -- ) graphics
+  Draw on the whole canvas again.
+
+BITMAP ( addr w h x y -- ) graphics
+  Draw a one-bit image: each row is (w+7)/8 bytes, the top bit first; set
+  bits are drawn in the drawing colour.
+    CREATE ship $18 C, $3C C, $7E C, $FF C, $FF C, $24 C,
+    ship 8 6 100 100 BITMAP
+
+%% ---------------------------------------------------------------- text on the canvas
+DRAW-TEXT ( c-addr u x y -- ) graphics
+  Draw text with x y as the top left of the first character. UTF-8 and
+  box-drawing characters work.
+    S" Score: 10" 4 4 DRAW-TEXT
+
+DRAW-CHAR ( char x y -- ) graphics
+  Draw one character (codes 128 to 255 are drawn as the PC character set).
+
+GFONT ( n -- ) graphics
+  Canvas text font: 0 5x8, 1 6x12, 2 8x16, 3 12x24.
+
+TEXT-SCALE ( n -- ) graphics
+  Draw canvas text n times bigger (1 to 16).
+    3 TEXT-SCALE S" BIG" 100 60 DRAW-TEXT 1 TEXT-SCALE
+
+TEXT-WIDTH ( c-addr u -- n ) graphics
+  The width of a string in pixels with the current GFONT and TEXT-SCALE.
+
+TEXT-HEIGHT ( -- n ) graphics
+  The height of a line of canvas text in pixels.
+
+TEXT-BACKGROUND ( flag -- ) graphics
+  True: canvas text is drawn on a PAPER-coloured box. False (default):
+  only the letters are drawn.
+
+%% ---------------------------------------------------------------- images
+LOAD-IMAGE ( c-addr u -- img ) image
+  Load a PNG, JPEG, BMP or GIF file. Transparent pixels stay transparent.
+    S" logo.png" LOAD-IMAGE VALUE logo   logo 0 0 DRAW-IMAGE
+
+NEW-IMAGE ( w h -- img ) image
+  Make an empty, transparent image.
+
+FREE-IMAGE ( img -- ) image
+  Free an image.
+
+IMAGE-SIZE ( img -- w h ) image
+  The size of an image.
+
+IMAGE-PIXELS ( img -- addr ) image
+  The image's pixels: w*h 32-bit $AARRGGBB values, row by row. Use L@ and
+  L! to read and write them.
+
+DRAW-IMAGE ( img x y -- ) image
+  Draw an image with its top left at x y, blending transparent pixels.
+
+DRAW-IMAGE-SCALED ( img x y w h -- ) image
+  Draw an image stretched to w by h pixels.
+
+GRAB-IMAGE ( x y w h -- img ) image
+  Copy part of the canvas into a new image.
+
+SAVE-IMAGE ( img c-addr u -- ) image
+  Save an image as a PNG file.
+
+SAVE-CANVAS ( c-addr u -- ) image
+  Save the canvas as a PNG file.
+
+SAVE-SCREEN ( c-addr u -- ) image
+  Save exactly what the screen shows (text, canvas or both) as a PNG.
+
+SCREENSHOT ( -- ) image
+  Save the screen in ~/forth/screenshots with the date and time in the
+  name, and print the name. fn+J does the same at any time.
+
+%% ---------------------------------------------------------------- turtle graphics
+%% The turtle starts in the middle of the canvas facing up. Angles are in
+%% degrees, clockwise. CLS sends it home.
+
+FORWARD ( n -- ) turtle
+  Move the turtle n pixels forward, drawing if the pen is down.
+    CLS 4 0 DO 80 FD 90 RT LOOP
+
+FD ( n -- ) turtle
+  Same as FORWARD.
+
+BACK ( n -- ) turtle
+  Move the turtle n pixels backward.
+
+BK ( n -- ) turtle
+  Same as BACK.
+
+LEFT ( n -- ) turtle
+  Turn the turtle n degrees to the left.
+
+LT ( n -- ) turtle
+  Same as LEFT.
+
+RIGHT ( n -- ) turtle
+  Turn the turtle n degrees to the right.
+
+RT ( n -- ) turtle
+  Same as RIGHT.
+
+FFORWARD ( F: r -- ) turtle
+  Move forward r pixels (a float), for accurate fractals.
+
+FLEFT ( F: r -- ) turtle
+  Turn left r degrees (a float).
+
+FRIGHT ( F: r -- ) turtle
+  Turn right r degrees (a float).
+
+PENUP ( -- ) turtle
+  Move without drawing.
+
+PU ( -- ) turtle
+  Same as PENUP.
+
+PENDOWN ( -- ) turtle
+  Draw when moving (the default).
+
+PD ( -- ) turtle
+  Same as PENDOWN.
+
+HOME ( -- ) turtle
+  Put the turtle in the middle facing up, without drawing.
+
+SETXY ( x y -- ) turtle
+  Move the turtle to x y, drawing if the pen is down.
+
+SETHEADING ( n -- ) turtle
+  Point the turtle n degrees clockwise from up.
+
+SETH ( n -- ) turtle
+  Same as SETHEADING.
+
+HEADING ( -- n ) turtle
+  The turtle's direction in degrees.
+
+TURTLE-XY ( -- x y ) turtle
+  The turtle's position.
+%% ---------------------------------------------------------------- sound
+%% There are four voices (0 to 3). Each plays its notes in order while your
+%% program carries on; voices play at the same time, so chords and
+%% accompaniment are possible. fn+S and fn+D change the volume.
+
+SOUND ( hz ms -- ) sound
+  Queue a note of hz for ms milliseconds on the current voice and return at
+  once. 0 Hz is a rest.
+    440 200 SOUND  660 200 SOUND
+
+TONE ( hz ms -- ) sound
+  Play a note and wait until the voice has finished.
+
+BEEP ( -- ) sound
+  A short beep.
+
+SOUND-WAIT ( -- ) sound
+  Wait until every voice has finished (other tasks keep running).
+
+SOUND-BUSY? ( -- flag ) sound
+  True while any voice is still playing.
+
+SILENCE ( -- ) sound
+  Stop all sound at once and empty the queues.
+
+SOUND? ( -- flag ) sound
+  True if the audio output could be opened.
+
+VOICE ( n -- ) sound
+  Choose the voice (0 to 3) that SOUND, PLAY and MORSE use.
+
+WAVEFORM ( n -- ) sound
+  Choose the tone colour for the next notes: SQUARE-WAVE (default),
+  SINE-WAVE, TRIANGLE-WAVE, SAWTOOTH-WAVE or NOISE-WAVE.
+    NOISE-WAVE WAVEFORM 100 300 SOUND
+
+SQUARE-WAVE ( -- 0 ) sound
+  The square wave, for WAVEFORM: bright, like old computers.
+
+SINE-WAVE ( -- 1 ) sound
+  The sine wave, for WAVEFORM: a pure tone.
+
+TRIANGLE-WAVE ( -- 2 ) sound
+  The triangle wave, for WAVEFORM: soft, flute-like.
+
+SAWTOOTH-WAVE ( -- 3 ) sound
+  The sawtooth wave, for WAVEFORM: buzzy, like brass.
+
+NOISE-WAVE ( -- 4 ) sound
+  Noise, for WAVEFORM: drums and explosions.
+
+LOUDNESS ( n -- ) sound
+  The loudness of the next notes, 0 to 100 (default 80).
+
+VOLUME ( n -- ) sound
+  The master volume, 0 to 100.
+
+VOLUME@ ( -- n ) sound
+  The master volume.
+
+PLAY ( c-addr u -- ) sound
+  Play music written in the music macro language and return at once:
+  notes C D E F G A B with # or + for sharp and - for flat, then an
+  optional length (4 quarter, 8 eighth...) and dots; R or P is a rest;
+  N0 to N96 a note by number; O0 to O8 sets the octave, < and > move it;
+  L sets the default length, T the tempo in beats a minute, V the volume
+  (0 to 15), W the waveform, ML MN MS legato, normal or staccato.
+    S" T120 O4 L8 CDEFGAB>C4" PLAY
+    S" T100 L4 O4 E E F G G F E D C C D E E. L8 D L2 D" PLAY
+
+MORSE ( c-addr u -- ) morse
+  Send text as Morse code at WPM words a minute and return at once.
+  Letters, digits and . , ? / = + - @ ' " ! & ( ) : ; _ $ are known; text
+  between < and > is sent as one prosign.
+    S" CQ CQ DE N0CALL <AR>" MORSE
+
+WPM ( n -- ) morse
+  Morse speed in words a minute (5 to 60, default 20).
+
+WPM@ ( -- n ) morse
+  The Morse speed.
+
+FARNSWORTH ( n -- ) morse
+  Farnsworth timing: characters are sent at WPM but spaced out to an
+  overall n words a minute. 0 turns it off.
+    25 WPM 12 FARNSWORTH
+
+CW-PITCH ( hz -- ) morse
+  The Morse tone frequency (200 to 2000 Hz, default 700).
+
+MORSE-CODE ( char -- c-addr u ) morse
+  The dots and dashes of a character, or an empty string.
+    CHAR K MORSE-CODE TYPE     \ -.-
+
+PLAY-FILE ( c-addr u -- ) sound
+  Play a WAV, MP3 or FLAC file in the background.
+    S" music/song.mp3" PLAY-FILE
+
+FILE-PLAYING? ( -- flag ) sound
+  True while a file is playing.
+
+%% ---------------------------------------------------------------- GPIO
+%% Pins are GPIO line numbers on /dev/gpiochip0 (BCM numbers on the
+%% Raspberry Pi CM0). Errors from the kernel (pin busy, no permission) are
+%% thrown as file errors.
+
+GPIO-CHIP ( n -- ) gpio
+  Use /dev/gpiochipn for the following pin words (default 0).
+
+OUTPUT ( pin -- ) gpio
+  Make a pin an output, starting low.
+
+INPUT ( pin -- ) gpio
+  Make a pin an input.
+
+INPUT-PULLUP ( pin -- ) gpio
+  Make a pin an input with the pull-up resistor on.
+
+INPUT-PULLDOWN ( pin -- ) gpio
+  Make a pin an input with the pull-down resistor on.
+
+HIGH ( pin -- ) gpio
+  Set an output pin high (an input pin becomes an output).
+
+LOW ( pin -- ) gpio
+  Set an output pin low.
+
+PIN! ( flag pin -- ) gpio
+  Set a pin high if flag is true, low otherwise.
+
+PIN@ ( pin -- flag ) gpio
+  True if the pin is high. An unused pin becomes an input.
+    6 INPUT-PULLUP  6 PIN@ 0= IF ." pressed" THEN
+
+TOGGLE ( pin -- ) gpio
+  Change an output pin from high to low or low to high.
+    : BLINK 5 OUTPUT 10 0 DO 5 TOGGLE 250 MS LOOP ;
+
+RELEASE-PIN ( pin -- ) gpio
+  Give a pin back to the system.
+
+%% ---------------------------------------------------------------- I2C
+I2C-BUS ( n -- ) i2c
+  Use /dev/i2c-n (default 1).
+
+I2C-SCAN ( -- ) i2c
+  Show a table of the devices that answer on the bus, like i2cdetect. UU
+  marks addresses in use by a kernel driver.
+
+I2C-PROBE ( addr -- flag ) i2c
+  True if a device answers at addr.
+
+I2C-WRITE ( c-addr u addr -- ior ) i2c
+  Send u bytes to a device.
+
+I2C-READ ( c-addr u addr -- ior ) i2c
+  Read u bytes from a device.
+
+I2C-WRITE-READ ( c-addr1 u1 c-addr2 u2 addr -- ior ) i2c
+  Send u1 bytes, then read u2 bytes in the same transaction (a repeated
+  start), as register reads need.
+
+I2C-REG@ ( reg addr -- byte ) i2c
+  Read one byte from a device register.
+    $75 $68 I2C-REG@ H.      \ WHO_AM_I of an MPU-6050
+
+I2C-REG! ( byte reg addr -- ) i2c
+  Write one byte to a device register.
+
+%% ---------------------------------------------------------------- SPI
+SPI-OPEN ( bus cs -- ior ) spi
+  Open /dev/spidevbus.cs.
+
+SPI-MODE ( n -- ) spi
+  The SPI mode, 0 to 3 (default 0).
+
+SPI-SPEED ( hz -- ) spi
+  The clock speed (default 1000000).
+
+SPI-XFER ( c-addr u -- ior ) spi
+  Send u bytes and replace them with the bytes received at the same time.
+
+SPI-CLOSE ( -- ) spi
+  Close the SPI device.
+
+%% ---------------------------------------------------------------- serial ports
+SERIAL-OPEN ( c-addr u baud -- fileid ior ) serial
+  Open a serial port in raw mode (8 data bits, no parity, one stop bit, no
+  flow control). Use the file words to read and write: READ-FILE waits up
+  to half a second for data, READ-AVAILABLE does not wait.
+    S" /dev/ttyUSB0" 9600 SERIAL-OPEN THROW VALUE rig
+    S" FA;" rig WRITE-FILE THROW
+
+SERIAL-BAUD ( baud fileid -- ior ) serial
+  Change the speed: 300, 1200, 2400, 4800, 9600, 19200, 38400, 57600,
+  115200, 230400, 460800 or 921600.
+
+SERIAL-DTR ( flag fileid -- ) serial
+  Set the DTR line (often used for PTT or CW keying).
+
+SERIAL-RTS ( flag fileid -- ) serial
+  Set the RTS line.
+
+%% ---------------------------------------------------------------- infrared
+IR-NEC ( address command -- ior ) infrared
+  Send an NEC remote-control code. Addresses above 255 are sent as
+  extended 16-bit addresses.
+    $04 $08 IR-NEC THROW
+
+IR-SEND ( addr n -- ior ) infrared
+  Send raw infrared timing: n cells of microseconds, mark, space, mark...
+
+IR-CARRIER ( hz -- ) infrared
+  The carrier frequency for sending (default 38000).
+
+IR-RECEIVE ( -- scancode true | false ) infrared
+  A decoded remote-control code if one has arrived.
+
+IR-DEVICES ( c-addr1 u1 c-addr2 u2 -- ) infrared
+  The LIRC devices for sending and receiving (default /dev/lirc0 and
+  /dev/lirc1).
+
+%% ---------------------------------------------------------------- sensors and power
+BATTERY ( -- n ) power
+  Battery charge in percent, or -1 if unknown.
+
+BATTERY-MV ( -- n ) power
+  Battery voltage in millivolts, or -1 if unknown.
+
+CHARGING? ( -- flag ) power
+  True while the battery is charging or full on external power.
+
+CPU-TEMP ( -- n ) power
+  The processor temperature in thousandths of a degree Celsius.
+    CPU-TEMP 1000 / . ." C"
+
+BACKLIGHT ( n -- ) power
+  Screen brightness in percent. fn+U and fn+I change it too.
+
+BACKLIGHT@ ( -- n ) power
+  Screen brightness in percent.
+
+IMU? ( -- flag ) sensors
+  True if a motion sensor (IIO accelerometer) is present.
+
+ACCEL ( F: -- x y z ) sensors
+  Acceleration on three axes in m/s2. Lying flat, z is about 9.8.
+
+GYRO ( F: -- x y z ) sensors
+  Rotation rate on three axes in radians a second.
+
+GROVE-POWER ( flag -- ) power
+  Turn the 5 V supply of the Grove port on or off.
+
+EXT-POWER ( flag -- ) power
+  Turn the 5 V supply of the expansion header on or off.
+
+GROVE-I2C ( -- ) power
+  Switch the Grove port to I2C.
+
+GROVE-UART ( -- ) power
+  Switch the Grove port to serial (UART).
+
+%% ---------------------------------------------------------------- network
+%% Connections are files: read and write them with READ-FILE, READ-LINE,
+%% WRITE-FILE, WRITE-LINE and READ-AVAILABLE, and close them with
+%% CLOSE-FILE.
+
+TCP-CONNECT ( c-addr u port -- fileid ior ) network
+  Connect to a host name or address (gives up after ten seconds).
+    S" example.com" 80 TCP-CONNECT THROW VALUE web
+    S\" GET / HTTP/1.0\r\nHost: example.com\r\n\r\n" web WRITE-FILE THROW
+
+TCP-LISTEN ( port -- fileid ior ) network
+  Listen for connections on a port.
+
+TCP-ACCEPT ( fileid1 -- fileid2 ior ) network
+  Wait for a connection to a listening port. Other tasks keep running while
+  it waits, so a server can run as a task; Ctrl+C stops the wait.
+    7000 TCP-LISTEN THROW TCP-ACCEPT THROW VALUE client
+
+UDP-OPEN ( port -- fileid ior ) network
+  Open a UDP port for sending and receiving; port 0 picks any free port.
+  Broadcasts are allowed.
+
+UDP-SEND ( c-addr u c-addr2 u2 port fileid -- ior ) network
+  Send a datagram to host c-addr2 u2 at a port.
+    S" hello" S" 192.168.1.255" 4210 sock UDP-SEND THROW
+
+UDP-RECV ( c-addr u fileid -- n ior ) network
+  Receive a datagram without waiting; n is 0 if nothing has arrived.
+
+HOSTNAME ( -- c-addr u ) network
+  The name of this computer.
+
+IP-ADDRESS ( -- c-addr u ) network
+  This computer's first IPv4 address, or an empty string when offline.
+
+%% ---------------------------------------------------------------- tasks
+%% Tasks run in turns (cooperative multitasking): a task runs until it uses
+%% PAUSE, MS, KEY, EKEY, ACCEPT, SOUND-WAIT or STOP. Tasks keep running while
+%% the prompt waits for you to type.
+
+TASK ( "name" -- ) tasks
+  Make a task; name pushes it.
+    TASK ticker
+    : TICK ticker ACTIVATE BEGIN 1000 MS BEEP AGAIN ;
+    TICK
+
+ACTIVATE ( task -- ) tasks
+  Start task running the rest of the current definition, and leave the
+  definition at once. The task starts with empty stacks: pass it numbers in
+  variables. Compile only.
+
+PAUSE ( -- ) tasks
+  Let the other tasks run. Put one in long loops in a task; the loop still
+  runs at full speed, because waiting tasks sleep only when nobody else
+  has work to do.
+
+STOP ( -- ) tasks
+  Put the current task to sleep until WAKE.
+
+SLEEP ( task -- ) tasks
+  Stop a task until WAKE.
+
+WAKE ( task -- ) tasks
+  Let a sleeping task run again.
+
+KILL ( task -- ) tasks
+  End a task. ACTIVATE can start it again.
+
+.TASKS ( -- ) tasks
+  List the tasks and their states.
+
+THIS-TASK ( -- task ) tasks
+  The task that is running.
+
+TASK-NAME ( task -- c-addr u ) tasks
+  The name of a task.
+
+TASK-STATE ( task -- n ) tasks
+  0 running, 1 sleeping, 2 ended.
+
+HANDLER ( -- a-addr ) exception
+  The current CATCH frame (per task). Used by CATCH and THROW.

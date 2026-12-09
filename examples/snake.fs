@@ -1,0 +1,98 @@
+\ snake.fs -- eat the apples, don't bite yourself.
+\ INCLUDE examples/snake.fs
+\ Steer with W A S D, or the arrows (fn+F, fn+Z, fn+X, fn+C). Esc gives up.
+\
+\ Shows: a game loop with EKEY?, arrays as a ring buffer, and SHOW.
+
+10 CONSTANT SIZE                     \ pixels per square
+32 CONSTANT FIELD-W   16 CONSTANT FIELD-H \ the field; the top 10 pixels show the score
+FIELD-W FIELD-H * CONSTANT MAX-LEN
+
+CREATE XS MAX-LEN CELLS ALLOT        \ the body, as a ring buffer
+CREATE YS MAX-LEN CELLS ALLOT
+0 VALUE HEAD   0 VALUE LEN           \ index of the head, and the length
+0 VALUE DX     0 VALUE DY            \ direction of travel
+0 VALUE LAST-DX  0 VALUE LAST-DY     \ the direction of the last step
+0 VALUE APPLE-X   0 VALUE APPLE-Y
+0 VALUE SCORE  0 VALUE GROW  120 VALUE DELAY
+0 VALUE HIGH-SCORE
+
+: X@ ( i -- x )  MAX-LEN MOD CELLS XS + @ ;
+: Y@ ( i -- y )  MAX-LEN MOD CELLS YS + @ ;
+: XY! ( x y i -- )  MAX-LEN MOD CELLS  TUCK YS + !  XS + ! ;
+
+\ The i-th piece counting back from the head.
+: PIECE ( i -- x y )  HEAD SWAP - MAX-LEN + DUP X@ SWAP Y@ ;
+
+: ON-SNAKE? ( x y -- flag )
+  LEN 0 ?DO  2DUP I PIECE D= IF 2DROP TRUE UNLOOP EXIT THEN  LOOP 2DROP FALSE ;
+
+: SQUARE ( x y -- )  SIZE * 10 + SWAP SIZE * SWAP SIZE 1- DUP FILL-RECT ;
+
+: PLACE-APPLE ( -- )
+  BEGIN FIELD-W RANDOM FIELD-H RANDOM 2DUP ON-SNAKE? WHILE 2DROP REPEAT
+  TO APPLE-Y TO APPLE-X ;
+
+: NEW-GAME ( -- )
+  0 TO HEAD  3 TO LEN  1 TO DX  0 TO DY  1 TO LAST-DX  0 TO LAST-DY
+  0 TO SCORE  0 TO GROW  120 TO DELAY
+  3 0 DO  I 6 + 8 I XY!  LOOP  2 TO HEAD
+  PLACE-APPLE ;
+
+: DRAW ( -- )
+  BLACK PAPER CLS
+  DARK-GRAY COLOR 0 10 GWIDTH GHEIGHT 10 - RECT
+  RED COLOR APPLE-X APPLE-Y SQUARE
+  LEN 0 DO  I IF GREEN ELSE LIME THEN COLOR  I PIECE SQUARE  LOOP
+  WHITE COLOR S" Score " 2 1 DRAW-TEXT  SCORE 0 <# #S #> 44 1 DRAW-TEXT
+  GRAY COLOR S" Best " 250 1 DRAW-TEXT  HIGH-SCORE 0 <# #S #> 286 1 DRAW-TEXT
+  SHOW ;
+
+\ Turn, but never straight back into the body.
+: TURN ( dx dy -- )
+  2DUP NEGATE SWAP NEGATE SWAP LAST-DX LAST-DY D= IF 2DROP EXIT THEN
+  TO DY TO DX ;
+
+: STEER ( -- flag )        \ true if the player gave up
+  BEGIN EKEY? WHILE
+    EKEY CASE
+      K-UP OF 0 -1 TURN ENDOF   [CHAR] w OF 0 -1 TURN ENDOF
+      K-DOWN OF 0 1 TURN ENDOF  [CHAR] s OF 0 1 TURN ENDOF
+      K-LEFT OF -1 0 TURN ENDOF [CHAR] a OF -1 0 TURN ENDOF
+      K-RIGHT OF 1 0 TURN ENDOF [CHAR] d OF 1 0 TURN ENDOF
+      K-ESC OF TRUE EXIT ENDOF
+    ENDCASE
+  REPEAT FALSE ;
+
+\ Move one square; false when the snake hits a wall or itself.
+: STEP ( -- flag )
+  0 PIECE  DY + SWAP DX + SWAP            ( x y )
+  OVER 0 FIELD-W WITHIN OVER 0 FIELD-H WITHIN AND 0= IF 2DROP FALSE EXIT THEN
+  2DUP ON-SNAKE? IF 2DROP FALSE EXIT THEN
+  HEAD 1+ MAX-LEN MOD TO HEAD  2DUP HEAD XY!  DX TO LAST-DX  DY TO LAST-DY
+  APPLE-Y = SWAP APPLE-X = AND IF
+    SCORE 10 + TO SCORE  GROW 3 + TO GROW  DELAY 8 - 50 MAX TO DELAY
+    880 40 SOUND  PLACE-APPLE
+  THEN
+  GROW IF  GROW 1- TO GROW  LEN 1+ MAX-LEN MIN TO LEN  THEN
+  TRUE ;
+
+: GAME-OVER ( -- )
+  SCORE HIGH-SCORE MAX TO HIGH-SCORE
+  220 300 SOUND  110 500 SOUND
+  BLACK COLOR 80 60 160 40 6 FILL-ROUND-RECT
+  WHITE COLOR 80 60 160 40 6 ROUND-RECT
+  S" GAME OVER" 2DUP TEXT-WIDTH GWIDTH SWAP - 2/ 66 DRAW-TEXT
+  S" key: again  Esc: quit" 2DUP TEXT-WIDTH GWIDTH SWAP - 2/ 82 DRAW-TEXT
+  SHOW ;
+
+: SNAKE ( -- )
+  GRAPHICS
+  BEGIN
+    NEW-GAME
+    BEGIN DRAW DELAY MS STEER IF EXIT THEN STEP 0= UNTIL
+    GAME-OVER  500 MS  BEGIN EKEY? WHILE EKEY DROP REPEAT
+  EKEY K-ESC = UNTIL ;
+
+SNAKE
+.( Type SNAKE to play again.) CR

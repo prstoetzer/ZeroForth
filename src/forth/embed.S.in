@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: MIT
+ * Embeds the Forth kernel, glossary and help text in the executable. */
+    .section .rodata
+    .balign 16
+    .global zf_kernel_start
+    .global zf_kernel_end
+zf_kernel_start:
+    .incbin "@ZF_KERNEL@"
+zf_kernel_end:
+    .byte 0
+    .balign 16
+    .global zf_glossary_start
+    .global zf_glossary_end
+zf_glossary_start:
+    .incbin "@ZF_GLOSSARY@"
+zf_glossary_end:
+    .byte 0
+    .balign 16
+    .global zf_help_start
+    .global zf_help_end
+zf_help_start:
+    .incbin "@ZF_HELP@"
+zf_help_end:
+    .byte 0
+    .section .note.GNU-stack,"",%progbits

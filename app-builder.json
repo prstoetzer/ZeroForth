@@ -1,0 +1,63 @@
+{
+  "app_name": "ZeroForth",
+  "package_name": "zeroforth",
+  "bin_name": "zeroforth",
+  "version": "1.0.1",
+  "description": "Forth-2012 programming environment for the CardputerZero",
+  "store": {
+    "summary": "Forth-2012 system with editor, help, graphics, sound and hardware words",
+    "description": "ZeroForth turns the CardputerZero into a pocket Forth computer: type a word, press Enter and it runs. It is a fast, complete Forth-2012 system that passes the standard test suite for every word set, from the core to floating point, locals, files and blocks.\n\n- Interactive prompt with history, Tab completion, colour error messages that point at the mistake, and a scrollback.\n- Full-screen editor with syntax colouring, undo, find and replace: Ctrl+R saves and runs your file, and an error brings you straight back to its line. Block editor too.\n- Built-in help for all 800+ words (HELP, APROPOS, SEE, LOCATE) and a quick-reference card on fn+H.\n- Graphics on the 320x170 screen: lines, shapes, text, images, turtle graphics, flicker-free animation and text/split/graphics views.\n- Four-voice sound with a music language, Morse code with Farnsworth timing, and WAV/MP3/FLAC playback.\n- Hardware words for GPIO, I2C, SPI, serial ports, infrared, the battery, backlight and motion sensor, plus TCP and UDP networking and cooperative multitasking.\n- 18 examples: Snake, Life, Mandelbrot, plasma, a starfield, turtle fractals, a clock that ticks while you type, a Koch-method Morse trainer, Maidenhead grid tools, and a rig-control panel for Hamlib rigctld or Icom CI-V.\n\nYour files live in ~/forth; ~/forth/startup.fs runs at every start. Hold Esc or type BYE to leave. The full manual and glossary are installed in /usr/share/doc/zeroforth.",
+    "categories": [
+      "Development",
+      "Education"
+    ],
+    "screenshots": [
+      "screenshots/01-prompt.png",
+      "screenshots/02-editor.png",
+      "screenshots/03-mandelbrot.png",
+      "screenshots/04-clock.png",
+      "screenshots/05-rig.png",
+      "screenshots/06-help.png"
+    ],
+    "icon": "packaging/icon/zeroforth.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/prstoetzer/ZeroForth",
+    "author": {
+      "github": "prstoetzer",
+      "display_name": "Paul Stoetzer, N8HM"
+    },
+    "share_code": "ZFTH",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": true,
+      "network": true,
+      "additional_hardware": true,
+      "background_service": false,
+      "external_display": false
+    },
+    "locales": {
+      "en": {
+        "summary": "Forth-2012 system with editor, help, graphics, sound and hardware words"
+      },
+      "de": {
+        "summary": "Forth-2012-System mit Editor, Hilfe, Grafik, Sound und Hardware-Zugriff"
+      },
+      "es": {
+        "summary": "Sistema Forth-2012 con editor, ayuda, gráficos, sonido y acceso al hardware"
+      },
+      "fr": {
+        "summary": "Système Forth-2012 avec éditeur, aide, graphisme, son et accès au matériel"
+      },
+      "it": {
+        "summary": "Sistema Forth-2012 con editor, guida, grafica, suono e accesso all'hardware"
+      },
+      "ja": {
+        "summary": "エディタ、ヘルプ、グラフィックス、サウンド、ハードウェア制御付きの Forth-2012 環境"
+      },
+      "zh-CN": {
+        "summary": "带编辑器、帮助、图形、声音和硬件访问的 Forth-2012 开发环境"
+      }
+    }
+  }
+}

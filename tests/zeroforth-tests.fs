@@ -1,0 +1,239 @@
+\ zeroforth-tests.fs -- tests of ZeroForth's own words, beyond Forth 2012.
+\ Run by run-tests.sh in a scratch directory:
+\   zeroforth --tty --no-startup zeroforth-tests.fs
+\ Uses the Hayes tester: T{ code -> expected results }T
+
+LATEST CONSTANT SYSTEM-LATEST           \ the newest word of the system itself
+S" forth2012/tester.fr" INCLUDED
+DECIMAL
+
+: CAPTURE ( xt -- c-addr u )      \ run xt with its output in a file; the text
+  S" zf-capture.txt" W/O CREATE-FILE THROW >R
+  R@ OUTFILE-EXECUTE  R> CLOSE-FILE THROW
+  S" zf-capture.txt" SLURP-FILE ;
+: CONTAINS? ( c-addr1 u1 c-addr2 u2 -- flag )  SEARCH NIP NIP ;
+
+TESTING every system word has a glossary entry
+VARIABLE IN-SYSTEM   VARIABLE UNDOCUMENTED
+: INTERNAL? ( c-addr u -- flag )      \ (NAME) words are internal, but ( is not
+  2DUP S" (" STR= >R  2DUP S" (LOCAL)" STR= R> OR IF 2DROP FALSE EXIT THEN
+  S" (" STRING-PREFIX? ;
+: CHECK-DOC ( nt -- true )
+  DUP SYSTEM-LATEST = IF IN-SYSTEM ON THEN
+  IN-SYSTEM @ IF
+    NAME>STRING 2DUP INTERNAL? IF 2DROP ELSE
+      2DUP (GLOSSARY?) IF 2DROP ELSE ." undocumented: " TYPE CR  1 UNDOCUMENTED +! THEN
+    THEN
+  ELSE DROP THEN TRUE ;
+T{ IN-SYSTEM OFF  0 UNDOCUMENTED !  ' CHECK-DOC FORTH-WORDLIST TRAVERSE-WORDLIST  UNDOCUMENTED @ -> 0 }T
+
+TESTING number prefixes and literals
+T{ #10 $10 %10 'a' -> 10 16 2 97 }T
+T{ $-10 -> -16 }T
+T{ 10. -> 10 0 }T
+T{ 1.5 1.5E0 F= -> TRUE }T
+T{ 1e3 1000E0 F= -> TRUE }T
+T{ S" $FF" S>NUMBER? -> 255 0 TRUE }T
+
+TESTING control structures outside definitions
+T{ 0 5 0 DO I + LOOP -> 10 }T
+T{ HERE 3 0 DO LOOP HERE = -> TRUE }T
+CREATE SQUARES 5 0 DO I I * , LOOP
+T{ SQUARES 3 CELLS + @ -> 9 }T
+T{ 1 IF 11 ELSE 22 THEN 0 IF 11 ELSE 22 THEN -> 11 22 }T
+T{ 0 BEGIN 1+ DUP 5 = UNTIL -> 5 }T
+T{ 2 CASE 1 OF 10 ENDOF 2 OF 20 ENDOF 99 SWAP ENDCASE -> 20 }T
+T{ 0 3 0 DO S" 2 0 DO 1 + LOOP" EVALUATE LOOP -> 6 }T
+T{ S" 3 0 DO NOSUCHWORD LOOP" ' EVALUATE CATCH NIP NIP STATE @ -> -13 0 }T
+T{ 0 4 0 DO I 2 = IF LEAVE THEN 1+ LOOP -> 2 }T
+
+TESTING stack and arithmetic extensions
+T{ 1 2 3 -ROT -> 3 1 2 }T
+T{ 1 2 3 4 2NIP -> 3 4 }T
+T{ 1 2 3 4 2TUCK -> 3 4 1 2 3 4 }T
+T{ 1 2 3 UNDER+ -> 4 2 }T
+T{ -8 2 ARSHIFT -> -2 }T
+T{ 3 5 UMIN 3 5 UMAX -> 3 5 }T
+T{ 3 4 <= 4 3 >= -> TRUE TRUE }T
+T{ CELL -> 8 }T
+T{ 100 CELL- -> 92 }T
+
+TESTING memory widths
+CREATE MBUF 16 ALLOT
+T{ $12345678 MBUF L! MBUF L@ -> $12345678 }T
+T{ -2 MBUF W! MBUF W@ MBUF SW@ -> $FFFE -2 }T
+T{ -5 MBUF L! MBUF SL@ -> -5 }T
+VARIABLE FLAGV
+T{ FLAGV ON FLAGV @ FLAGV OFF FLAGV @ -> TRUE 0 }T
+
+TESTING strings
+T{ S\" a\tb\n" NIP -> 4 }T
+T{ S\" \x41\x42" DROP C@ -> 65 }T
+T{ S" abc" S" abc" STR= S" abc" S" abd" STR= -> TRUE FALSE }T
+T{ S" abcdef" S" abc" STRING-PREFIX? S" ab" S" abc" STRING-PREFIX? -> TRUE FALSE }T
+CREATE UBUF 10 ALLOT
+T{ S" Hello" UBUF SWAP MOVE UBUF 5 UPPER UBUF 5 S" HELLO" STR= -> TRUE }T
+T{ UBUF 5 LOWER UBUF 5 S" hello" STR= -> TRUE }T
+T{ 'a' TOUPPER 'Q' TOLOWER -> 'A' 'q' }T
+CREATE SBUF 80 ALLOT
+T{ S" world" S" who" REPLACES -> }T
+T{ S" hello %who%!" SBUF 80 SUBSTITUTE ROT ROT S" hello world!" STR= -> 1 TRUE }T
+T{ S" 50%" SBUF UNESCAPE S" 50%%" STR= -> TRUE }T
+
+TESTING locals and quotations
+: L1 {: a b | c -- d :} a b + TO c c 2* ;
+T{ 3 4 L1 -> 14 }T
+: L2 {: a :} 5 +TO a a ;
+T{ 1 L2 -> 6 }T
+: L3 LOCALS| b a | a b - ;
+T{ 10 3 L3 -> 7 }T
+: L4 {: n :} 10 0 DO I n = IF I UNLOOP EXIT THEN LOOP -1 ;
+T{ 4 L4 40 L4 -> 4 -1 }T
+: Q1 [: 1+ ;] ;
+T{ 5 Q1 EXECUTE -> 6 }T
+: Q2 [: DUP * ;] EXECUTE ;
+T{ 7 Q2 -> 49 }T
+
+TESTING values, deferred words and synonyms
+10 VALUE V1
+T{ 5 +TO V1 V1 -> 15 }T
+DEFER D1  ' DUP IS D1
+T{ 3 D1 -> 3 3 }T
+T{ ACTION-OF D1 -> ' DUP }T
+SYNONYM MY-SWAP SWAP
+T{ 1 2 MY-SWAP -> 2 1 }T
+' OVER ALIAS MY-OVER
+T{ 1 2 MY-OVER -> 1 2 1 }T
+BEGIN-STRUCTURE PT  FIELD: PT.X  FIELD: PT.Y  CFIELD: PT.C  END-STRUCTURE
+T{ PT 0 PT.Y 0 PT.C -> 17 8 16 }T
+
+TESTING exceptions from faults
+: DEEP RECURSE ;
+T{ ' DEEP CATCH -> -5 }T
+T{ [: 0 @ ;] CATCH -> -9 }T
+T{ [: 1 0 / ;] CATCH -> -10 }T
+T{ [: 1 0 MOD ;] CATCH -> -10 }T
+T{ -10 ERROR>TEXT S" division by zero" STR= -> TRUE }T
+T{ [: -1 ABORT" oops" ;] CATCH -> -2 }T
+T{ [: S" nonexistent-file.fs" INCLUDED ;] CATCH -> -38 }T
+
+TESTING files, pipes and the shell
+: WRITE-TEST ( -- ior )
+  S" zf-test.txt" W/O CREATE-FILE ?DUP IF NIP EXIT THEN
+  >R S" line one" R@ WRITE-LINE DROP S" line two" R@ WRITE-LINE DROP R> CLOSE-FILE ;
+T{ WRITE-TEST -> 0 }T
+T{ S" zf-test.txt" FILE-EXISTS? -> TRUE }T
+T{ S" zf-test.txt" SLURP-FILE NIP -> 18 }T
+T{ S" zf-test.txt" R/O OPEN-FILE THROW DUP KEY-FILE SWAP CLOSE-FILE -> 'l' 0 }T
+T{ S" zf-test.txt" DELETE-FILE -> 0 }T
+T{ S" zf-test.txt" FILE-EXISTS? -> FALSE }T
+CREATE PBUF 80 ALLOT
+: PIPE-TEST ( -- u flag )
+  S" echo hello" R/O OPEN-PIPE THROW >R
+  PBUF 80 R@ READ-LINE THROW  R> CLOSE-PIPE THROW DROP ;
+T{ PIPE-TEST -> 5 TRUE }T
+T{ PBUF 5 S" hello" STR= -> TRUE }T
+T{ S" exit 3" SYSTEM $? -> 3 }T
+T{ S" HOME" GETENV NIP 0> -> TRUE }T
+T{ 0 ARG NIP 0> #ARGS 0> -> TRUE TRUE }T
+
+TESTING output words
+T{ [: 1 2 .S 2DROP ;] CAPTURE S" <2> 1 2 " STR= -> TRUE }T
+T{ [: 255 H. ;] CAPTURE S" $FF " STR= -> TRUE }T
+T{ [: 5 .BIN ;] CAPTURE S" 101 " STR= -> TRUE }T
+T{ [: 16 HEX DEC. DECIMAL ;] CAPTURE S" 16 " STR= -> TRUE }T
+T{ [: PI 3 F.R ;] CAPTURE S" 3.142 " STR= -> TRUE }T
+T{ 1.5E0 F>STR S" 1.5" STR= -> TRUE }T
+: SQ DUP * ;
+T{ [: ['] SQ XT-SEE ;] CAPTURE S" : SQ DUP * ;" CONTAINS? -> TRUE }T
+T{ [: S" HELP DUP" EVALUATE ;] CAPTURE S" Duplicate" CONTAINS? -> TRUE }T
+T{ [: S" APROPOS turtle" EVALUATE ;] CAPTURE S" FORWARD" CONTAINS? -> TRUE }T
+
+TESTING floating-point extensions
+T{ 2E0 FSQRT FDUP F* 2E0 1E-12 F~ -> TRUE }T
+T{ 1E0 2E0 3E0 2 FPICK 1E0 F= FDROP FDROP FDROP -> TRUE }T
+T{ 3E0 FSQUARE 9E0 F= -> TRUE }T
+T{ 1E0 0E0 F/ FINF? 0E0 0E0 F/ FNAN? -> TRUE TRUE }T
+T{ 180E0 DEG>RAD PI F= -> TRUE }T
+T{ -7E0 3E0 FMOD -1E0 F= -> TRUE }T
+T{ 3E0 4E0 FHYPOT 5E0 F= -> TRUE }T
+
+TESTING time and random numbers
+T{ NOW 1700000000 > -> TRUE }T
+T{ TIME&DATE NIP NIP NIP NIP NIP 2024 >= -> TRUE }T
+T{ TICKS 50 MS TICKS SWAP - 45 >= -> TRUE }T
+T{ 42 SEED 1000 RANDOM 42 SEED 1000 RANDOM = -> TRUE }T
+: RANDOMS-OK ( -- flag )  TRUE 1000 0 DO 10 RANDOM 0 10 WITHIN AND LOOP ;
+T{ RANDOMS-OK -> TRUE }T
+T{ FRANDOM FDUP 0E0 F>= 1E0 F< AND -> TRUE }T
+
+TESTING tasks
+VARIABLE TICKER  0 TICKER !
+TASK COUNTER-TASK
+: START-COUNTING ( -- )  COUNTER-TASK ACTIVATE BEGIN 1 TICKER +! PAUSE AGAIN ;
+T{ START-COUNTING 30 MS TICKER @ 0> -> TRUE }T
+T{ COUNTER-TASK TASK-STATE -> 0 }T
+T{ COUNTER-TASK SLEEP TICKER @ 20 MS TICKER @ = -> TRUE }T
+T{ COUNTER-TASK WAKE TICKER @ 20 MS TICKER @ < -> TRUE }T
+T{ COUNTER-TASK KILL COUNTER-TASK TASK-STATE -> 2 }T
+T{ COUNTER-TASK TASK-NAME S" COUNTER-TASK" STR= -> TRUE }T
+VARIABLE HANDOFF  0 HANDOFF !
+TASK SLEEPER
+: NAP-THEN-SET ( -- )  SLEEPER ACTIVATE 30 MS 99 HANDOFF ! STOP ;
+T{ NAP-THEN-SET HANDOFF @ 60 MS HANDOFF @ -> 0 99 }T
+T{ SLEEPER TASK-STATE -> 1 }T
+SLEEPER KILL
+
+TESTING MARKER
+MARKER --TEMP--
+: TEMP-WORD 1 ;
+TASK TEMP-TASK
+T{ S" TEMP-WORD" FIND-NAME 0<> -> TRUE }T
+T{ --TEMP-- S" TEMP-WORD" FIND-NAME -> 0 }T
+
+TESTING blocks
+T{ S" zf-test.fb" OPEN-BLOCKS -> }T
+T{ 3 BLOCK 1024 BL FILL S" block three" 3 BLOCK SWAP MOVE UPDATE FLUSH -> }T
+T{ EMPTY-BUFFERS 3 BLOCK 11 S" block three" STR= -> TRUE }T
+T{ #BLOCKS -> 3 }T
+T{ S" zf-test.fb" DELETE-FILE DROP -> }T
+
+[DEFINED] CLS [IF]
+TESTING graphics
+T{ 255 128 0 RGB -> $FF8000 }T
+T{ $FF8000 RGB> -> 255 128 0 }T
+T{ 0 100 100 HSV 120 100 100 HSV -> $FF0000 $00FF00 }T
+T{ BLACK PAPER CLS RED 10 20 PIXEL! 10 20 PIXEL@ -> RED }T
+T{ -1 -1 PIXEL@ -> -1 }T
+T{ WHITE COLOR 0 0 9 0 LINE 9 0 PIXEL@ 10 0 PIXEL@ -> WHITE BLACK }T
+T{ GREEN COLOR 50 50 10 10 FILL-RECT 59 59 PIXEL@ 60 60 PIXEL@ -> GREEN BLACK }T
+T{ BLUE COLOR 100 100 5 FILL-CIRCLE 100 100 PIXEL@ 100 106 PIXEL@ -> BLUE BLACK }T
+T{ 1 GFONT 1 TEXT-SCALE S" abc" TEXT-WIDTH -> 18 }T
+T{ 2 TEXT-SCALE TEXT-HEIGHT 1 TEXT-SCALE -> 24 }T
+T{ 4 3 NEW-IMAGE DUP IMAGE-SIZE ROT FREE-IMAGE -> 4 3 }T
+T{ 10 20 1 1 GRAB-IMAGE DUP IMAGE-PIXELS L@ SWAP FREE-IMAGE -> RED $FF000000 OR }T
+T{ CLS HOME 10 FD TURTLE-XY -> 160 75 }T
+T{ 90 RT 10 FD TURTLE-XY HEADING -> 170 75 90 }T
+T{ TEXT DISPLAY-MODE -> TEXT-MODE }T
+T{ 1 1 PLOT DISPLAY-MODE -> SPLIT-MODE }T
+T{ GRAPHICS DISPLAY-MODE 3 SPLIT DISPLAY-MODE TEXT -> GRAPHICS-MODE SPLIT-MODE }T
+T{ S" zf-canvas.png" SAVE-CANVAS S" zf-canvas.png" FILE-EXISTS? -> TRUE }T
+T{ S" zf-canvas.png" LOAD-IMAGE DUP IMAGE-SIZE ROT FREE-IMAGE -> 320 170 }T
+
+TESTING sound and Morse
+T{ CHAR K MORSE-CODE S" -.-" STR= -> TRUE }T
+T{ CHAR ? MORSE-CODE S" ..--.." STR= -> TRUE }T
+T{ 25 WPM WPM@ 20 WPM -> 25 }T
+T{ 440 10 SOUND SOUND-WAIT SOUND-BUSY? -> FALSE }T
+
+TESTING the Maidenhead library
+S" maidenhead.fs" REQUIRED
+T{ 41.7148E0 -72.7273E0 LATLON>GRID S" FN31pr" STR= -> TRUE }T
+T{ 51.4779E0 -0.0015E0 LATLON>GRID S" IO91xl" STR= -> TRUE }T
+T{ S" FN31pr" S" IO91wm" GRID-DISTANCE 5414.7E0 F- FABS 1E0 F< -> TRUE }T
+T{ S" FN31" GRID>LATLON -73E0 F= 41.5E0 F= -> TRUE TRUE }T
+T{ S" XX99" ' GRID>LATLON CATCH NIP NIP -> -2 }T
+[THEN]
+
+CR .( ZeroForth tests: ) #ERRORS @ . .( errors) CR
+#ERRORS @ (BYE)
